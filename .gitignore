@@ -1,0 +1,18 @@
+# 本機的設定：AI 批改的金鑰，不要提交
+config/ai.json
+
+# 產生的檔案：由工具隨時可以重新產生
+exports/
+public/
+__pycache__/
+*.pyc
+
+# 下載的官方原文和 PDF（約 92 MB）：用 tools/ 的下載工具可以重新取得，說明和 md5 清單保留
+sources/*
+!sources/README.md
+!sources/MANIFEST.md5
+!sources/writing/
+sources/writing/*
+!sources/writing/README.md
+
+.DS_Store

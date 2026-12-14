@@ -1,0 +1,7 @@
+{
+  "base_url": "https://openrouter.ai/api/v1",
+  "api_key": "在這裡填上金鑰",
+  "model": "z-ai/glm-4.6",
+  "timeout": 120,
+  "json_mode": false
+}

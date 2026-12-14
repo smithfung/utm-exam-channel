@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-MO" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UTM 備考頻道</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Ctext x='32' y='45' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif'%3EU%3C/text%3E%3C/svg%3E">
+<script>
+  (function () {
+    try {
+      var t = JSON.parse(localStorage.getItem("utm.theme"));
+      if (t === "dark" || t === "light") { document.documentElement.setAttribute("data-theme", t); }
+      else if (window.matchMedia("(prefers-color-scheme: dark)").matches) { document.documentElement.setAttribute("data-theme", "dark"); }
+    } catch (e) {}
+  })();
+</script>
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">U</span><span class="brand-text">UTM 備考頻道</span></a>
+  <nav class="tabs" id="tabs" aria-label="分頁">
+    <a href="#home" data-tab="home">總覽</a>
+    <a href="#docs" data-tab="docs">課程</a>
+    <a href="#laws" data-tab="laws">法例</a>
+    <a href="#cards" data-tab="cards">數字卡</a>
+    <a href="#plan" data-tab="plan">路徑表</a>
+    <a href="#drill" data-tab="drill">定位訓練</a>
+    <a href="#glossary" data-tab="glossary">詞庫</a>
+  </nav>
+  <div class="tools">
+    <span class="countdown" id="countdown" hidden></span>
+    <button class="icon-btn" id="theme-btn" type="button" aria-pressed="false" title="切換深淺色">深色</button>
+  </div>
+</header>
+<main id="view" class="view"><p class="loading">載入中…</p></main>
+<footer class="foot" id="foot" hidden></footer>
+<div id="tooltip" class="gl-tip" role="tooltip" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="static/vendor/marked.min.js"></script>
+<script src="static/app.js"></script>
+<script src="static/drill.js"></script>
+<script src="static/laws.js"></script>
+<script src="static/writing.js"></script>
+</body>
+</html>

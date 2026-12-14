@@ -1,0 +1,140 @@
+[
+  {
+    "id": "exam-card",
+    "file": "docs/00-exam-card.md",
+    "title": "考試身份卡與開卷規則",
+    "group": "備考總覽",
+    "scope": "通告",
+    "level": "必讀",
+    "order": 0,
+    "summary": "開考通告的每一項數字、它對應的《人員通則》條文，以及開卷規則的原文。"
+  },
+  {
+    "id": "plan-guide",
+    "file": "docs/01-plan-guide.md",
+    "title": "三階段路徑與優先級",
+    "group": "備考總覽",
+    "scope": "計劃",
+    "level": "必讀",
+    "order": 1,
+    "summary": "14 部法規的 P0／P1／P2 定級、每日時間模板、重錨規則。逐日任務在「路徑表」分頁。"
+  },
+  {
+    "id": "utm-staff",
+    "file": "docs/10-utm-staff.md",
+    "title": "澳門旅遊大學人員通則",
+    "group": "P0 法規",
+    "scope": "14.8",
+    "law": "第 207/2026 號行政長官批示",
+    "level": "P0",
+    "order": 10,
+    "summary": "12 章 236 條。開考程序、年假缺勤、薪酬福利、紀律制度、行政人員職程。"
+  },
+  {
+    "id": "cpa",
+    "file": "docs/11-cpa.md",
+    "title": "行政程序法典",
+    "group": "P0 法規",
+    "scope": "14.3",
+    "law": "第 57/99/M 號法令",
+    "level": "P0",
+    "order": 11,
+    "summary": "4 部分 176 條。12 項原則、合議機關、迴避、期間總表、行政行為、聲明異議與訴願。"
+  },
+  {
+    "id": "proc-law",
+    "file": "docs/12-proc-law.md",
+    "title": "公共採購法",
+    "group": "P0 法規",
+    "scope": "14.9",
+    "law": "第 10/2025 號法律",
+    "level": "P0",
+    "order": 12,
+    "summary": "10 章 152 條。五種採購程序、按金額選擇的門檻、擔保、判給、合同、行政違法。"
+  },
+  {
+    "id": "proc-reg",
+    "file": "docs/13-proc-reg.md",
+    "title": "公共採購法施行細則",
+    "group": "P0 法規",
+    "scope": "14.10",
+    "law": "第 19/2026 號行政法規",
+    "level": "P0",
+    "order": 13,
+    "summary": "9 章 69 條。提交投標書期限、開標流程、委員會組成、官方登記系統、資料公開的天數與金額。"
+  },
+  {
+    "id": "utm-law",
+    "file": "docs/14-utm-law.md",
+    "title": "澳門旅遊大學法律制度",
+    "group": "P0 法規",
+    "scope": "14.6",
+    "law": "第 4/2024 號法律",
+    "level": "P0",
+    "order": 14,
+    "summary": "18 條。大學的性質、校監與監督實體、四個機關、五項自主權、法律制度。"
+  },
+  {
+    "id": "utm-charter",
+    "file": "docs/15-utm-charter.md",
+    "title": "澳門旅遊大學章程",
+    "group": "P0 法規",
+    "scope": "14.7",
+    "law": "第 11/2024 號行政法規",
+    "level": "P0",
+    "order": 15,
+    "summary": "5 章 56 條。校董會、校長、行政管理委員會、學術委員會的組成與職權；學術單位與部門架構；任期與會議次數。"
+  },
+  {
+    "id": "cross",
+    "file": "docs/16-cross.md",
+    "title": "易混淆與交會點",
+    "group": "P0 法規",
+    "scope": "綜合",
+    "law": "六部 P0 法規",
+    "level": "P0",
+    "order": 16,
+    "summary": "同一個概念在兩部法規裡的不同期限與不同規則，出題最愛。"
+  },
+  {
+    "id": "writing-formats",
+    "file": "docs/20-writing-formats.md",
+    "title": "公文格式積木：建議書、報告書、公函、宣傳文案",
+    "group": "公文寫作（14.16）",
+    "scope": "14.16",
+    "law": "第 5/98/M 號法令；三封真實公函",
+    "level": "閉卷",
+    "order": 20,
+    "summary": "四種文書的骨架：版頭、稱謂、結尾、落款的位置，哪裡挪抬、哪裡頂格。附真實公函截圖和每條規則的依據。"
+  },
+  {
+    "id": "writing-sentences",
+    "file": "docs/21-writing-sentences.md",
+    "title": "萬用過渡句、澳旅大詞庫與見到即改",
+    "group": "公文寫作（14.16）",
+    "scope": "14.16",
+    "level": "閉卷",
+    "order": 21,
+    "summary": "四種文書各三組過渡句，加澳旅大部門與校區的正式名稱、常見錯用，以及 25 分鐘應試流程。"
+  },
+  {
+    "id": "writing-models",
+    "file": "docs/22-writing-models.md",
+    "title": "四篇澳琴情境範文",
+    "group": "公文寫作（14.16）",
+    "scope": "14.16",
+    "level": "閉卷",
+    "order": 22,
+    "summary": "建議書、報告書、公函、宣傳文案各一篇（350 至 450 字），每篇附得分點。情境數字是虛構的，地址、電話、部門名稱是真的。"
+  },
+  { "id": "pending-constitution", "file": null, "title": "中華人民共和國憲法", "group": "待補", "scope": "14.1", "law": "", "level": "P2", "order": 30, "summary": "尚未整理。" },
+  { "id": "pending-basiclaw", "file": null, "title": "澳門特別行政區基本法", "group": "待補", "scope": "14.2", "law": "", "level": "P1", "order": 31, "summary": "尚未整理。" },
+  { "id": "pending-helaw", "file": null, "title": "高等教育制度", "group": "待補", "scope": "14.4", "law": "第 10/2017 號法律", "level": "P1", "order": 32, "summary": "尚未整理。" },
+  { "id": "pending-hereg", "file": null, "title": "高等教育規章", "group": "待補", "scope": "14.5", "law": "第 18/2018 號行政法規", "level": "P2", "order": 33, "summary": "尚未整理。" },
+  { "id": "pending-csstatute", "file": null, "title": "澳門公共行政工作人員通則", "group": "待補", "scope": "14.11", "law": "", "level": "P1", "order": 34, "summary": "尚未整理。" },
+  { "id": "pending-career", "file": null, "title": "公務人員職程制度", "group": "待補", "scope": "14.12", "law": "第 14/2009 號法律", "level": "P1", "order": 35, "summary": "尚未整理。" },
+  { "id": "pending-eval31", "file": null, "title": "工作表現評核一般制度", "group": "待補", "scope": "14.13", "law": "第 31/2004 號行政法規", "level": "P2", "order": 36, "summary": "尚未整理。" },
+  { "id": "pending-eval8", "file": null, "title": "工作表現評核原則", "group": "待補", "scope": "14.14", "law": "第 8/2004 號法律", "level": "P2", "order": 37, "summary": "尚未整理。" },
+  { "id": "pending-office", "file": null, "title": "辦公室軟件與公眾接待", "group": "待補", "scope": "14.15", "law": "閉卷", "level": "閉卷", "order": 40, "summary": "Task 3 內容，尚未整理。" },
+  { "id": "pending-english", "file": null, "title": "英語應用能力", "group": "待補", "scope": "14.17", "law": "閉卷", "level": "閉卷", "order": 42, "summary": "尚未整理。" }
+]

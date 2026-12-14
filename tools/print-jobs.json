@@ -1,0 +1,61 @@
+[
+ {
+  "id": "cpa",
+  "title": "行政程序法典",
+  "mode": "printer",
+  "src": "sources/html/cpa/codpa001-print.utf8.html",
+  "start": "<h2>\\s*<a [^>]*>\\s*<img[^>]*>\\s*</a>\\s*行政程序法典\\s*</h2>",
+  "end": "<h3>\\s*<nobr>"
+ },
+ {
+  "id": "career",
+  "title": "公務人員職程制度",
+  "mode": "printer",
+  "src": "sources/html/career/lei14_cn-print.utf8.html",
+  "start": "<h2>\\s*澳 門 特 別 行 政 區\\s*</h2>"
+ },
+ {
+  "id": "helaw",
+  "title": "高等教育制度",
+  "mode": "printer",
+  "src": "sources/html/helaw/lei10_cn-print.utf8.html",
+  "start": "<h2>\\s*澳 門 特 別 行 政 區\\s*</h2>"
+ },
+ {
+  "id": "basiclaw",
+  "title": "澳門特別行政區基本法",
+  "mode": "printer",
+  "src": "sources/html/basiclaw/leibasicacn-default-print.utf8.html",
+  "start": "<h1>中華人民共和國澳門特別行政區基本法</h1>",
+  "end": "<h3>\\s*中華人民共和國澳門特別行政區區旗圖案\\s*</h3>"
+ },
+ {
+  "id": "constitution-bo",
+  "title": "中華人民共和國憲法（公報頁）",
+  "mode": "printer",
+  "src": "sources/html/constitution/constituicaocn-default-print.utf8.html",
+  "start": "<h1>中華人民共和國憲法</h1>",
+  "end": "<hr>\\s*<h1>\\s*<a[^>]*>\\s*\\[葡文版本\\]"
+ },
+ {
+  "id": "constitution-npc",
+  "title": "中華人民共和國憲法（2018 年修正文本）",
+  "mode": "markers",
+  "src": "sources/html/constitution/npc-constitution.utf8.html",
+  "strip_style": true,
+  "start": "<p[^>]*>\\s*<strong>\\s*<font[^>]*>\\s*中华人民共和国宪法\\s*</font>\\s*</strong>\\s*</p>",
+  "end": "<p>\\s*<font[^>]*color=['\\\"]?maroon['\\\"]?[^>]*>\\s*<strong>\\s*相关文件"
+ },
+ {
+  "id": "csstatute",
+  "title": "澳門公共行政工作人員通則（公報整合頁面）",
+  "mode": "printer",
+  "src": "sources/html/csstatute/estatuto_cn-print.utf8.html",
+  "start": "<h2>\\s*澳門公共行政工作人員通則\\s*</h2>",
+  "images": {
+   "https://images.bo.dsaj.gov.mo//bo/i/2026/04/Images_despce0242026001.jpeg": "sources/img/csstatute/formula-176.jpeg",
+   "https://images.bo.dsaj.gov.mo//bo/i/2026/04/Images_despce0242026002.jpeg": "sources/img/csstatute/formula-178-4.jpeg",
+   "https://images.bo.dsaj.gov.mo//bo/i/2026/04/Images_despce0242026003.jpeg": "sources/img/csstatute/formula-178-5.jpeg"
+  }
+ }
+]
