@@ -1,0 +1,107 @@
+// browser_check.mjs — 用無頭 Chrome ＋ DevTools 協議把網站每個分頁走一遍（本機版或 GitHub Pages 的靜態版）。
+// 用法：node tools/browser_check.mjs <Chrome 的路徑> [網址前綴] [只跑這些名稱（逗號）]
+//   例：node tools/browser_check.mjs "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+//       node tools/browser_check.mjs "<Chrome>" https://smithfung.github.io/utm-exam-channel
+// 每個情境印出一行 JSON，並記錄主控台錯誤、未處理的例外和失敗的請求（≥400）。
+// 有任何一項時以 1 結束：探測式出錯、#view 裡出現非預期的錯誤、有不預期的失敗請求、手機寬度出現橫向溢出、圖片載入失敗。
+// 拋棄式 profile，不動到你自己的瀏覽器資料。
+import { spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const [chrome, B = "http://127.0.0.1:8799"] = process.argv.slice(2);
+const only = process.argv[4] ? process.argv[4].split(",") : null;
+if (!chrome) { console.error("用法：node tools/browser_check.mjs <Chrome 的路徑> [網址前綴] [名稱,名稱]"); process.exit(2); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const SCROLL = "for (let i = 0; i < 40; i++) { const y = window.scrollY; await new Promise((r) => setTimeout(r, 120)); if (y === window.scrollY) break; }";
+const HELPERS = `const q = (s) => Array.from(document.querySelectorAll(s)); const t = (s) => (document.querySelector(s) || {}).textContent || ""; const cs = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).display : null; };
+const imgs = (s) => q(s).map((i) => (i.complete && i.naturalWidth > 0 ? "ok" : "bad:" + i.getAttribute("src")));
+const base = () => ({ hash: location.hash.replace(/^#\\/?/, "#"), err: (document.querySelector("#view .error") || {}).textContent || null, static: !!(window.UTM && window.UTM.static) });`;
+const TYPE_CHECK = `(() => { const x = document.querySelector("#es-text"); x.value = "建議書\\n事由：關於採購文具的建議\\n受文者：行政及財政輔助處處長　閣下\\n\\n財政負擔：由部門費用支付。\\n\\n敬請　閣下批示。\\n\\n申請人　陳大文\\n謹上\\n二零二六年十二月十四日\\n編號：006/UTM-ADJ/2026"; x.dispatchEvent(new Event("input")); document.querySelector("#es-check").click(); })()`;
+const PHONE = { w: 390, h: 760, overflow: "docW: document.documentElement.scrollWidth, winW: innerWidth" };
+// expect：要成立才算過關的欄位（值完全相等）；errOk：這個情境預期會出現的錯誤（空白分隔的關鍵詞）
+const S = [
+  { name: "home", url: "/#home", ready: "#exam-date", expect: { tiles: 6 }, probe: "tiles: q('.tile strong').length" },
+  { name: "docs", url: "/#docs", ready: ".doc-card", expect: { cards: 22 }, probe: "cards: q('.doc-card').length" },
+  { name: "doc-staff", url: "/#doc/utm-staff", ready: "#doc-body table", expect: { mapRows: 122 }, probe: "mapRows: q('#doc-body table tbody tr').length, readBtn: cs('#read-btn')" },
+  { name: "doc-writing", url: "/#doc/writing-formats", ready: "#doc-body img", wait: 1500, expect: { imgsOk: 3 }, probe: "imgs: imgs('#doc-body img'), imgsOk: imgs('#doc-body img').filter((x) => x === 'ok').length" },
+  { name: "doc-exam-card", url: "/#doc/exam-card", ready: "#doc-body table", probe: "h1: t('.doc-head h1')" },
+  { name: "doc-cross", url: "/#doc/cross", ready: "#doc-body" },
+  { name: "plan", url: "/#plan", ready: ".day[data-d='1']", expect: { days: 38, tplPrint: "none" }, probe: "days: q('.day').length, tpl: cs('details.tpl'), tplPrint: cs('.print-only')" },
+  { name: "cards", url: "/#cards", ready: "#card-list .card", expect: { cards: 700 }, probe: "cards: q('.card').length" },
+  { name: "laws", url: "/#laws", ready: ".law-row", expect: { rows: 28 }, probe: "rows: q('.law-row').length, note: ((document.querySelector('#export-panel .exp-note') || {}).textContent || '').slice(0, 12), go: document.querySelector('#exp-go').disabled" },
+  { name: "laws-search", url: "/#laws", ready: ".law-row", steps: ["(() => { const i = document.querySelector('#lib-q'); i.value = '輪值津貼'; document.querySelector('#lib-go').click(); })()"], wait: 2500, expect: { hits: 6 }, probe: "hits: q('#lib-hits a.hit').length" },
+  { name: "laws-search2", url: "/#laws", ready: ".law-row", steps: ["(() => { const i = document.querySelector('#lib-q'); i.value = '年假 工作日'; document.querySelector('#lib-go').click(); })()"], wait: 3000, expect: { hits: 41 }, probe: "hits: q('#lib-hits a.hit').length" },
+  { name: "laws-search-none", url: "/#laws", ready: ".law-row", steps: ["(() => { const i = document.querySelector('#lib-q'); i.value = 'zzzzqqqq不存在'; document.querySelector('#lib-go').click(); })()"], wait: 2000, expect: { hits: 0 }, probe: "hits: q('#lib-hits a.hit').length, box: t('#lib-hits').slice(0, 12)" },
+  { name: "law-staff", url: "/#law/utm-staff", ready: "#law-main .law-art", wait: 1200, expect: { arts: 236, imgsOk: 2 }, probe: "arts: q('#law-main .law-art').length, imgs: imgs('#law-main img.law-img'), imgsOk: imgs('#law-main img.law-img').filter((x) => x === 'ok').length" },
+  { name: "law-csstatute", url: "/#law/csstatute", ready: "#law-main .law-art", wait: 1200, expect: { arts: 376, imgsOk: 3 }, probe: "arts: q('#law-main .law-art').length, imgsOk: imgs('#law-main img.law-img').filter((x) => x === 'ok').length" },
+  { name: "law-constitution", url: "/#law/constitution", ready: "#law-main", wait: 800, expect: { arts: 190 }, probe: "arts: q('#law-main .law-art').length" },
+  { name: "law-search", url: "/#law/utm-staff", ready: "#law-main .law-art", steps: ["(() => { const i = document.querySelector('#law-q'); i.value = '缺勤 合理'; document.querySelector('#law-search').click(); })()"], wait: 2000, expect: { hits: 50 }, probe: "hits: q('#law-hits a.hit').length" },
+  { name: "law-search-all", url: "/#law/utm-staff", ready: "#law-main .law-art", steps: ["(() => { document.querySelector('#law-all').checked = true; const i = document.querySelector('#law-q'); i.value = '豁免'; document.querySelector('#law-search').click(); })()"], wait: 3500, expect: { hits: 21 }, probe: "hits: q('#law-hits a.hit').length" },
+  { name: "law-jump", url: "/#law/cpa?a=79", ready: "#law-main .law-art", steps: ["(() => { const i = document.querySelector('#law-jump'); i.value = '79-E'; document.querySelector('#law-jump-go').click(); })()"], wait: 1200, probe: "target: (document.querySelector('#law-main .is-target') || {}).textContent.slice(0, 30)" },
+  { name: "drill", url: "/#drill", ready: "#drill-start", steps: ["document.querySelector('#drill-start').click()"], wait: 1500, probe: "timer: t('.drill-timer')" },
+  { name: "glossary-check", url: "/#glossary", ready: "#es-check", steps: ["(() => { const k = document.querySelector('#es-kind'); k.value = 'advice'; k.dispatchEvent(new Event('change')); })()", { wait: 300 }, TYPE_CHECK, { wait: 1500 }], expect: { score: "100／100" }, probe: "score: t('#es-out').replace(/\\s+/g, ' ').slice(0, 7), aiDisabled: document.querySelector('#es-grade').disabled" },
+  { name: "cloze", url: "/#glossary", ready: "#cz-start", steps: ["document.querySelector('#cz-start').click()"], wait: 2500, expect: { quiz: 1 }, probe: "quiz: Math.min(q('#cz-opts button').length + (document.querySelector('#cz-ok') ? 1 : 0), 1)" },   // 選擇題有 4 個選項，填充題有「確定」按鈕
+  { name: "flow-d3", url: "/#plan", ready: ".day[data-d='3']", steps: ["document.querySelector(\".day[data-d='3'] .day-links a\").click()", { wait: 1800 }], expect: { hlRows: 1 }, probe: "bar: t('.range-bar .range-text').replace(/\\s+/g, ' ').slice(0, 20), hlRows: q('.hl-row').length",
+    then: ["document.querySelector('.range-bar a.btn:not(.amber)').click()", { wait: 2000 }], expect2: { inRange: 27, marks: 2 }, probe2: "inRange: q('#law-main .law-art.in-range').length, marks: q('#law-main .range-start, #law-main .range-end').length" },
+  { name: "mobile-map", url: "/#doc/utm-staff?day=6&r=45-60,183-192,220-225", ...PHONE, ready: "#doc-body table.tbl-map", expect: { thead: "none", hlRows: 4, winW: 390, docW: 390 }, probe: "thead: cs('#doc-body table.tbl-map thead'), hlRows: q('.hl-row').length, " + PHONE.overflow },
+  { name: "bad-law", url: "/#law/nope-zzz", ready: "#view", wait: 1500, errOk: "沒有這部法例 HTTP 404", probe: "err: ((document.querySelector('#view .error') || {}).textContent || '').slice(0, 30)" },
+];
+for (const [name, url, ready] of [["home", "/#home", "#exam-date"], ["plan", "/#plan", ".day[data-d='1']"], ["laws", "/#laws", ".law-row"], ["law", "/#law/utm-staff", "#law-main .law-art"], ["cards", "/#cards", "#card-list .card"], ["drill", "/#drill", "#drill-start"], ["glossary", "/#glossary", "#es-check"], ["docs", "/#docs", ".doc-card"], ["doc-writing", "/#doc/writing-formats", "#doc-body img"]]) {
+  S.push({ name: "m-" + name, url, ...PHONE, ready, wait: 1200, expect: { winW: 390, docW: 390 }, probe: PHONE.overflow });
+}
+
+const prof = mkdtempSync(join(tmpdir(), "utm-cdp-"));
+const proc = spawn(chrome, ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars",
+  "--remote-debugging-port=0", "--user-data-dir=" + prof, "--window-size=1280,820", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+let port;
+for (let i = 0; i < 100 && !port; i++) { await sleep(100); const f = join(prof, "DevToolsActivePort"); if (existsSync(f)) port = Number(readFileSync(f, "utf8").split("\n")[0]); }
+if (!port) { console.error("Chrome 沒有開啟除錯端口"); proc.kill(); process.exit(2); }
+const page = (await (await fetch("http://127.0.0.1:" + port + "/json/list")).json()).find((x) => x.type === "page");
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+let seq = 0; const pending = new Map(); const logs = []; const reqUrl = new Map();
+ws.onmessage = (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } else if (m.method === "Runtime.exceptionThrown") logs.push("EXCEPTION " + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).split("\n")[0]); else if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") logs.push("CONSOLE " + m.params.args.map((a) => a.value ?? a.description).join(" ").slice(0, 200)); else if (m.method === "Network.requestWillBeSent") reqUrl.set(m.params.requestId, m.params.request.url); else if (m.method === "Network.loadingFailed" && !m.params.canceled) logs.push("REQFAIL " + m.params.errorText + " " + (reqUrl.get(m.params.requestId) || m.params.requestId).replace(B, "")); else if (m.method === "Network.responseReceived" && m.params.response.status >= 400) logs.push("HTTP" + m.params.response.status + " " + m.params.response.url.replace(B, "")); };
+const send = (method, params = {}) => new Promise((r) => { const id = ++seq; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+const evaluate = async (expr) => { const r = await send("Runtime.evaluate", { expression: "(async () => { " + expr + " })()", returnByValue: true, awaitPromise: true }); if (r.result?.exceptionDetails) return "EXCEPTION " + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text).split("\n")[0]; return r.result?.result?.value; };
+const waitReady = async (sel) => { for (let i = 0; i < 60; i++) { if (await evaluate("return !!document.querySelector(" + JSON.stringify(sel) + ")")) break; await sleep(100); } };
+const run = async (steps) => { for (const st of steps || []) { if (typeof st === "string") await evaluate(st); else await sleep(st.wait); } };
+
+let failed = 0;
+for (const s of S) {
+  if (only && !only.includes(s.name)) continue;
+  await send("Emulation.setDeviceMetricsOverride", { width: s.w || 1280, height: s.h || 820, deviceScaleFactor: 1, mobile: (s.w || 1280) < 600 });
+  await send("Emulation.setEmulatedMedia", { media: "", features: [{ name: "prefers-color-scheme", value: "light" }, { name: "prefers-reduced-motion", value: "reduce" }] });
+  await send("Page.navigate", { url: "about:blank" }); await sleep(200);
+  logs.length = 0;
+  await send("Network.enable");
+  await send("Page.navigate", { url: B + s.url });
+  await waitReady(s.ready);
+  await sleep(s.wait || 700);
+  const out = {};
+  await run(s.steps);
+  if (s.steps) { await waitReady(s.ready); await sleep(s.wait || 500); }
+  if (s.probe) out.probe = await evaluate(HELPERS + SCROLL + "; return Object.assign(base(), { " + s.probe + " });");
+  if (s.then) { await run(s.then); await waitReady(s.ready); await sleep(800); out.probe2 = await evaluate(HELPERS + SCROLL + "; return Object.assign(base(), { " + s.probe2 + " });"); }
+  const problems = [];
+  const check = (obj, expect, tag) => {
+    if (typeof obj === "string") { problems.push(obj); return; }
+    for (const [k, want] of Object.entries(expect || {})) if (obj[k] !== want) problems.push("%s：%s 不是 %s（得到 %s）".replace("%s", tag).replace("%s", k).replace("%s", JSON.stringify(want)).replace("%s", JSON.stringify(obj[k])));
+    if (obj.err && !(s.errOk || "").split(" ").some((w) => obj.err.includes(w))) problems.push(tag + " 錯誤：" + obj.err);
+    if (!obj.err && s.errOk) problems.push(tag + "：預期出現錯誤（" + s.errOk + "），但沒有");
+    for (const x of obj.imgs || []) if (x !== "ok") problems.push(tag + " 圖片載入失敗：" + x);
+  };
+  if (out.probe !== undefined) check(out.probe, s.expect, "probe");
+  if (out.probe2 !== undefined) check(out.probe2, s.expect2, "probe2");
+  if (out.probe === undefined && s.expect) problems.push("probe：沒有探測結果");
+  if (out.probe2 === undefined && s.expect2) problems.push("probe2：沒有探測結果");
+  for (const l of logs) { if (/^HTTP404 \/api\/law(\?id=nope-zzz|\/nope-zzz\.json)$/.test(l) || /favicon\.ico$/.test(l)) continue;   /* bad-law 預期的 404 */ problems.push(l); }
+  if (problems.length) failed++;
+  console.log((problems.length ? "✗ " : "✓ ") + s.name + "  " + (problems.length ? problems.join("；") : JSON.stringify(Object.assign(out.probe || {}, out.probe2 ? { then: out.probe2 } : {}))));
+}
+ws.close(); proc.kill();
+await sleep(300);
+rmSync(prof, { recursive: true, force: true });
+console.log(failed ? "✗ %d 個情境有問題".replace("%d", failed) : "✓ 全部情境通過");
+process.exit(failed ? 1 : 0);
