@@ -89,13 +89,19 @@ UTM_STUDY_PORT=8800 ./start.sh    # 換端口
 
 ### 列印版（無標註匯出）
 
-「法例」分頁頁底：勾選法例和格式，按「產生列印版」。全本 14 部約 20 至 25 秒，同樣的選取再做一次會直接用已有的檔案。
+「法例」分頁頁底：勾選法例，選版本和格式，按「產生列印版」。全本 14 部約 20 秒，同樣的選取再做一次會直接用已有的檔案。
 
-- **內容**：前面是統一總目錄（法規、編章、附件和表格的頁碼）和條文頁碼索引，之後是逐部原文；全書連續頁碼，只有黑白文字。
-- **移除了甚麼**：公報整合頁面的編者註（「已更改」「已廢止」等）和星號。頁面自己的目錄不收。
-- **保留了的**：公報本身的狀態標示「［廢止］」「［不生效］」，以及以圖片呈現的公式和表格。
+- **溫習版**（PDF／DOCX）：前面是統一總目錄（法規、編章、附件和表格的頁碼）和條文頁碼索引，之後是逐部原文；全書連續頁碼，只有黑白文字。
+- **考場版**（只有 PDF）：只有法例原文——沒有總目錄、條文索引和頁碼，勾選的法例全部排進同一個檔案，每部從新的一頁開始，法規名稱放大。全本 14 部共 327 頁。通告沒有規定文本的樣式，只要求紙本、原文、不得有另外的文字或標註；按字面理解，目錄和頁碼也是另外的文字，所以考場版一律不加。用命令列也可以：`python3 -I tools/book_export.py --plain`（全部 14 部；在後面加法例 id 可只做幾部）。
+
+兩種版本共通的處理：
+
+- **移除了甚麼**：公報整合頁面的編者註（「已更改」「已廢止」等）、星號，以及「註：」「請查閱」的公告清單。頁面自己的目錄不收。
+- **只用星號加註表示已廢止的條文**（職程制度 14 處、行政程序法典第 174 條第 2 款）：註移除之後會只剩條號，所以照官方重新公布本《通則》的寫法，在條號之下印「［廢止］」。這 15 個標記是加上去的，不是頁面上的字。
+- **保留了的**：公報本身的狀態標示「［廢止］」「［不生效］」，以及以圖片呈現的公式和表格。閱讀頁也顯示同樣的「［廢止］」。
 - **PDF**（Chrome 排版）：頁碼核對過，條號、章名和法規名稱的頁碼全部對得上。要準確的頁碼，印 PDF。
-- **DOCX**（pandoc）：總目錄和條文索引是固定的表格，頁碼按這部電腦的 LibreOffice 排版計算；在 Word 裡開，斷行略有不同，頁碼可能差一兩頁。找不到 LibreOffice 時改用 Word 的目錄欄位，開檔後要按「更新欄位」。
+- **DOCX**（pandoc，只有溫習版）：總目錄和條文索引是固定的表格，頁碼按這部電腦的 LibreOffice 排版計算；在 Word 裡開，斷行略有不同，頁碼可能差一兩頁。找不到 LibreOffice 時改用 Word 的目錄欄位，開檔後要按「更新欄位」。
+- **核對考場版**：`python3 -I tools/verify_plain.py exports/法例文本-純原文-<鍵>.pdf`。PDF 的全部字元要跟預期完全相同（多出 0、缺少 0，即沒有頁碼或頁眉），並逐行對位、檢查不得出現的字串、每部從新頁開始、圖片數目和頁面大小。資料改過之後，舊的 PDF 會核對不過，要重新產生。
 - **不是官方出版物**：它由公報整合頁面產生，並按你的選擇移除了編者註。能不能帶入考場，**先向大學行政及財政輔助處確認**。憲法收的是公報的 1982 年原文加五次修正案，沒有整合。
 
 各部法例「官方 PDF 是否現行文本」的對照，見 `sources/README.md`。
@@ -113,7 +119,7 @@ UTM_STUDY_PORT=8800 ./start.sh    # 換端口
 - **深色主題**印出來仍是白底深字。
 - **頁碼**：在列印對話框勾選「頁首和頁尾」。對話框會預選 A4；紙張不同時自己改。
 
-頁數參考（A4）：人員通則速查地圖 7 頁、公文格式積木 9 頁、路徑表 7 頁、總覽 4 頁、課程目錄 3 頁；數字卡全部 700 張約 75 頁。法例原文要印的話用上面的「無標註列印版」（有總目錄和條文頁碼索引），不要直接印閱讀頁。
+頁數參考（A4）：人員通則速查地圖 7 頁、公文格式積木 9 頁、路徑表 7 頁、總覽 4 頁、課程目錄 3 頁；數字卡全部 700 張約 75 頁。法例原文要印的話用上面的「無標註列印版」（溫習有總目錄和條文頁碼索引；考場版只有原文），不要直接印閱讀頁。
 
 ### AI 批改設定
 
@@ -172,13 +178,14 @@ utm-exam-channel/
 | `build_content.py` | 由速查地圖的內容產生 `cards.json`、`plan.json`、`glossary.json`。**會覆蓋這三個檔案** |
 | `build_static.py` | 產生靜態版（GitHub Pages 用）：`python3 -I tools/build_static.py public`。把 `static/` 和 `content/` 寫成不用伺服器的網站（`api/*.json`）；會先清空輸出目錄 |
 | `verify_offline.py` | 核對靜態版在瀏覽器裡做的全庫搜尋和公文格式檢查，結果跟 `server.py`、`tools/writing.py` 完全一致（需要 node）。改了任何一邊的規則之後要跑 |
+| `verify_plain.py` | 核對考場版（只有原文）的 PDF：字元收支、逐行對位、不得出現的字串、每部從新頁開始、圖片和頁面大小：`python3 -I tools/verify_plain.py exports/法例文本-純原文-<鍵>.pdf` |
 | `browser_check.mjs` | 用無頭 Chrome 把每個分頁走一遍（34 個情境：手機寬度、搜尋、格式檢查、路徑表連動等），有問題以 1 結束：`node tools/browser_check.mjs "<Chrome 的路徑>" [網址前綴]`（線上版傳 `https://smithfung.github.io/utm-exam-channel`）。開啟網址逾時會重試 3 次；Chrome 中途關掉時以 3 結束。電腦會中途睡眠的話，在命令前面加 `caffeinate -i` |
 | `make_official_readme.py` | 為 `exports/考場文本-官方網站版/` 產生 `說明.md`（逐項列出用哪一份、頁數、編者註數目，以及 C 每一份要印的頁）：`python3 -I tools/make_official_readme.py exports/考場文本-官方網站版 <poppler 的 bin 目錄>` |
-| `build_laws.py` | 由 `sources/` 的公報頁面產生 `content/laws.json`，列出每部法例的條數、缺的條號、編者註數 |
+| `build_laws.py` | 由 `sources/` 的公報頁面產生 `content/laws.json`，列出每部法例的條數、缺的條號、編者註數；只用星號加註表示已廢止的條文記在區塊的 `fl` |
+| `book_export.py` | 列印版：PDF（Chrome）、DOCX（pandoc＋LibreOffice），兩次排頁碼並核對；`--plain` 是只有原文的考場版（單一 PDF） |
 | `verify_cards.py` | 題卡核對：引文原樣出現在來源的指定行、條號／款／項對得上，全部過關才寫出 `cards-law.json`。`--check` 只核對 |
 | `verify_focus.py` | 路徑表的 focus 核對：跟當天任務文字對得上，條號範圍貼齊 `laws.json` 的章、節邊界，小節、重點章和 `laws` 列出的法例確實存在 |
 | `build_cloze.py` | 產生 `cloze.json`，每題對照 `content/docs/20`、`22` 的原文，對不上就不寫出 |
-| `book_export.py` | 列印版：PDF（Chrome）、DOCX（pandoc＋LibreOffice），兩次排頁碼並核對 |
 | `writing.py` | 公文離線格式檢查和 AI 批改 |
 | `fetch.py`、`probe.py`、`inspect.py`、`html2txt.py`、`make_print.py`、`pdfcheck.py` | 下載與核對公報頁面和 PDF，見 `sources/README.md` |
 
@@ -196,7 +203,7 @@ utm-exam-channel/
 | `GET /api/search?q=&law=` | `hits`；多個詞用空格分開，要出現在同一段落（連同所屬的條號、主題和章節） |
 | `GET /api/ai` | `ai{configured, model, endpoint}` 或 `{configured: false, reason}`；不含金鑰 |
 | `GET /api/export/status?id=`、`/api/export/file?id=&fmt=[&inline=1]` | 匯出工作的進度和核對摘要；下載檔案 |
-| `POST /api/export` | `{laws, fmts}` → 匯出工作 |
+| `POST /api/export` | `{laws, fmts, plain}` → 匯出工作（`plain: true` 是只有原文的考場版，只有 PDF） |
 | `POST /api/check`、`/api/grade` | `{kind, text, topic[, ai]}` → `check`（離線格式檢查），`grade` 再加 `ai` |
 | `/`、`/static/*` | 前端檔案（有路徑前綴檢查） |
 
@@ -231,7 +238,7 @@ POST 一律要帶標頭 `X-UTM: 1`，伺服器也檢查 `Origin`，別的網頁�
 | `utm.drill.miss.v1` | 常錯條號 |
 | `utm.cloze.ui.v1`、`utm.cloze.stat.v1` | 挖空測驗的設定和每題答對／答錯次數 |
 | `utm.essay.v1` | 練習作文的草稿 |
-| `utm.export.ui.v1` | 匯出面板上次勾選的法例和格式 |
+| `utm.export.ui.v1` | 匯出面板上次勾選的法例、版本和格式 |
 | `utm.examDate` | 筆試日期 |
 | `utm.theme` | 深淺色 |
 

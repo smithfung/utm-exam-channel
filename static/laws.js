@@ -92,7 +92,7 @@
     let list;
     try { list = await getLaws(); } catch (err) { view.innerHTML = errorPanel(err); return; }
     if (my !== seq) return;
-    const exp = Object.assign({ laws: list.map((l) => l.id), pdf: true, docx: true }, LS.get(K_EXP, {}) || {});
+    const exp = Object.assign({ laws: list.map((l) => l.id), pdf: true, docx: true, plain: false }, LS.get(K_EXP, {}) || {});
     exp.laws = exp.laws.filter((id) => list.some((l) => l.id === id));
     if (!exp.laws.length) exp.laws = list.map((l) => l.id);
     const remote = !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);   // 不是在本機版的位址開（手機經區域網路，或 GitHub Pages 的網站版）：只能閱讀
@@ -110,8 +110,13 @@
       <section class="panel no-gl" id="export-panel">
         <h2>無標註列印版（PDF／DOCX）</h2>
         ${remote ? `<p class="small exp-note"><strong>${U.static ? "網站版只能閱讀：" : "手機上只能閱讀："}</strong>產生列印版和 AI 批改${U.static ? "要在電腦上的本機版使用（在專案資料夾執行 ./start.sh，開 http://127.0.0.1:8799）" : "請在電腦的瀏覽器操作（檔案存在電腦裡）"}。</p>` : ""}
-        <p class="muted small">把勾選的法例排成一本黑白文本：前面是總目錄（法規、編章、附件和表格的頁碼）和條文頁碼索引，之後是逐部原文。公報的編者註（「已更改」「已廢止」等）和星號全部移除，頁底只有頁碼。</p>
+        <p class="muted small">把勾選的法例排成一本黑白文本，公報的編者註（「已更改」「已廢止」等）和星號全部移除。<strong>溫習版</strong>：前面是總目錄（法規、編章、附件和表格的頁碼）和條文頁碼索引，之後是逐部原文，頁底有頁碼。<strong>考場版</strong>：只有逐部原文，每部從新的一頁開始，沒有目錄、索引和頁碼，全部排進同一個 PDF。</p>
         <div class="law-list is-pick">${lawRows(list, true)}</div>
+        <div class="row exp-row">
+          <strong>版本</strong>
+          <label><input type="radio" name="exp-ver" id="ver-study" ${exp.plain ? "" : "checked"}> 溫習版</label>
+          <label><input type="radio" name="exp-ver" id="ver-exam" ${exp.plain ? "checked" : ""}> 考場版（只有法例原文）</label>
+        </div>
         <div class="row exp-row">
           <strong>格式</strong>
           <label><input type="checkbox" id="fmt-pdf" ${exp.pdf ? "checked" : ""}> PDF</label>
@@ -145,17 +150,26 @@
     });
     $("#exp-go").addEventListener("click", () => runExport(list));
     if (remote) $("#exp-go").disabled = true;
+    const syncVer = () => {                     // 考場版只有 PDF：DOCX 的勾選停用
+      const plain = $("#ver-exam").checked;
+      $("#fmt-pdf").disabled = plain;
+      $("#fmt-docx").disabled = plain;
+      if (plain) { $("#fmt-pdf").checked = true; $("#fmt-docx").checked = false; }
+    };
+    $$('input[name="exp-ver"]').forEach((r) => r.addEventListener("change", syncVer));
+    syncVer();
   };
 
   async function runExport(list) {
     const ids = $$("[data-pick]").filter((b) => b.checked).map((b) => b.getAttribute("data-pick")).sort((a, b) => list.findIndex((l) => l.id === a) - list.findIndex((l) => l.id === b));
-    const fmts = [$("#fmt-pdf").checked ? "pdf" : "", $("#fmt-docx").checked ? "docx" : ""].filter(Boolean);
+    const plain = $("#ver-exam").checked;
+    const fmts = plain ? ["pdf"] : [$("#fmt-pdf").checked ? "pdf" : "", $("#fmt-docx").checked ? "docx" : ""].filter(Boolean);
     if (!ids.length || !fmts.length) { toast("先勾選法例和格式"); return; }
-    LS.set(K_EXP, { laws: ids, pdf: fmts.includes("pdf"), docx: fmts.includes("docx") });
+    LS.set(K_EXP, { laws: ids, pdf: $("#fmt-pdf").checked, docx: $("#fmt-docx").checked, plain });
     const prog = $("#exp-progress"), bar = $("#exp-bar"), stage = $("#exp-stage"), res = $("#exp-result"), go = $("#exp-go");
     prog.hidden = false; res.innerHTML = ""; go.disabled = true;
     try {
-      let job = (await U.postJson("/api/export", { laws: ids, fmts })).job;
+      let job = (await U.postJson("/api/export", { laws: ids, fmts, plain })).job;
       job = (await U.getJson("/api/export/status?id=" + job.id)).job;      // 已有相同檔案時直接是完成狀態：先取一次核對摘要
       const t0 = performance.now();
       while (job.state === "queued" || job.state === "running") {
@@ -169,7 +183,7 @@
       bar.style.width = "100%";
       stage.textContent = "完成";
       const s = job.summary || {}, chk = s.pdf_check || {};
-      res.appendChild(el("h3", "", "列印版已產生"));
+      res.appendChild(el("h3", "", s.plain ? "考場版已產生（只有法例原文）" : "列印版已產生"));
       const links = el("p", "exp-links");
       const file = (fmt, inline) => "/api/export/file?id=" + job.id + "&fmt=" + fmt + (inline ? "&inline=1" : "");
       if (fmts.includes("pdf")) {
@@ -179,14 +193,21 @@
       if (fmts.includes("docx")) { const a = el("a", "btn primary", "下載 DOCX"); a.href = file("docx"); links.appendChild(a); }
       res.appendChild(links);
       const ul = el("ul", "tight small");
-      ul.appendChild(el("li", "", "條文索引 " + (s.articles || 0) + " 項；條號、章名和法規名稱的頁碼全部在產生的 PDF 裡對到了" + (chk.markers_unlocated ? "，有 " + chk.markers_unlocated + " 處沒對上" : "") + "。"));
-      ul.appendChild(el("li", "", "總目錄的頁碼排了兩次才定下來（" + (chk.toc_stable === false ? "兩次結果不一致，請檢查" : "兩次一致") + "）；目錄裡沒有頁碼的項目：" + (chk.toc_entries_without_page || 0) + "。"));
-      ul.appendChild(el("li", "", "逐行核對：正文有 " + (chk.missing_blocks || 0) + " 個段落沒在 PDF 裡找到，有 " + (chk.lines_not_found || 0) + " 行沒對上。"));
+      if (s.plain) {
+        ul.appendChild(el("li", "", "只有法例原文：沒有總目錄、條文索引和頁碼，" + ids.length + " 部法例都在這一個 PDF 裡，每部從新的一頁開始。"));
+        ul.appendChild(el("li", "", "逐行核對：正文有 " + (chk.missing_blocks || 0) + " 個段落沒在 PDF 裡找到，有 " + (chk.lines_not_found || 0) + " 行沒對上。"));
+        ul.appendChild(el("li", "", "公報只用星號加註表示已廢止的條文，已照官方《通則》的寫法標示，共 " + (chk.revoked_marks || 0) + " 處。"));
+        ul.appendChild(el("li", "", "檔案也在專案的 exports/ 資料夾。列印時選 A4、雙面、100%（不要縮放）。"));
+      } else {
+        ul.appendChild(el("li", "", "條文索引 " + (s.articles || 0) + " 項；條號、章名和法規名稱的頁碼全部在產生的 PDF 裡對到了" + (chk.markers_unlocated ? "，有 " + chk.markers_unlocated + " 處沒對上" : "") + "。"));
+        ul.appendChild(el("li", "", "總目錄的頁碼排了兩次才定下來（" + (chk.toc_stable === false ? "兩次結果不一致，請檢查" : "兩次一致") + "）；目錄裡沒有頁碼的項目：" + (chk.toc_entries_without_page || 0) + "。"));
+        ul.appendChild(el("li", "", "逐行核對：正文有 " + (chk.missing_blocks || 0) + " 個段落沒在 PDF 裡找到，有 " + (chk.lines_not_found || 0) + " 行沒對上。"));
+      }
       if (fmts.includes("docx") && s.docx_check) {
         const dc = s.docx_check;
         ul.appendChild(el("li", "", "DOCX 的總目錄和條文索引是固定的表格（" + (s.docx_toc || "") + " 排版，共 " + (dc.pages_total || 0) + " 頁；" + (dc.markers_unlocated ? "有 " + dc.markers_unlocated + " 處沒對上" : "頁碼全部對到") + "）。在 Word 裡開，斷行略有不同，頁碼可能差一兩頁；要準確請印 PDF。"));
       }
-      ul.appendChild(el("li", "", "檔案也在專案的 exports/ 資料夾。列印時選 A4、雙面、100%（不要縮放），頁碼才對得上。"));
+      if (!s.plain) ul.appendChild(el("li", "", "檔案也在專案的 exports/ 資料夾。列印時選 A4、雙面、100%（不要縮放），頁碼才對得上。"));
       res.appendChild(ul);
       const start = s.law_start_pages || {};
       if (Object.keys(start).length) {
@@ -201,12 +222,14 @@
   }
 
   /* ═══════════ 閱讀 ═══════════ */
+  const REV_MARK = { R: "［廢止］", N: "［不生效］" };       // build_laws.py 記下的 fl：公報只用星號加註表示廢止的條文（跟列印版的寫法相同）
+  const LABEL_ONLY = /^[（(]?[一二三四五六七八九十百]+[）)]?[、．，]?$/;   // 只有款、項編號的段落：標記接在同一行
   function tableEl(b, bi) {
     const wrap = el("div", "table-wrap"), tb = el("table", "law-tab");
     tb.id = "b" + bi;
     b.rows.forEach((row) => {
       const tr = document.createElement("tr");
-      row.forEach((c) => { const td = el(c.h ? "th" : "td", "", c.x || ""); if (c.cs > 1) td.colSpan = c.cs; if (c.rs > 1) td.rowSpan = c.rs; tr.appendChild(td); });
+      row.forEach((c) => { const td = el(c.h ? "th" : "td", "", (c.x || "") + (REV_MARK[c.fl] || "")); if (c.cs > 1) td.colSpan = c.cs; if (c.rs > 1) td.rowSpan = c.rs; tr.appendChild(td); });
       tb.appendChild(tr);
     });
     wrap.appendChild(tb);
@@ -215,13 +238,15 @@
   function renderBlocks(main, law) {
     const frag = document.createDocumentFragment();
     law.blocks.forEach((b, bi) => {
-      const t = b.t;
+      const t = b.t, mark = REV_MARK[b.fl] || "";
       let node = null;
       if (t === "art") {
         node = el("h3", "law-art", b.x);
         if (b.tp) node.appendChild(el("span", "tp", b.tp));
+        if (mark) node.appendChild(el("span", "law-rev", mark));
       } else if (t === "chap") {
         node = el(b.lv === 1 ? "h2" : b.lv === 2 ? "h3" : "h4", "law-ch law-ch" + b.lv, b.x + (b.tp ? "　" + b.tp : ""));
+        if (mark) node.appendChild(el("span", "law-rev", mark));
       } else if (t === "table") node = tableEl(b, bi);
       else if (t === "img") {
         node = el("img", "law-img");
@@ -231,8 +256,10 @@
         node.src = /^\/static\/lawimg\/[A-Za-z0-9._-]+$/.test(src) ? src.slice(1) : "";
       } else if (t === "hr") node = document.createElement("hr");
       else if (t === "h1" || t === "nav" || t === "note") return;        // 法規名稱已在標題；頁面目錄和編者註不顯示
-      else if (/^h[2-6]$/.test(t)) node = el("p", "law-hd", b.x);
-      else node = el("p", "law-p", b.x || "");
+      else if (/^h[2-6]$/.test(t)) {
+        node = el("p", "law-hd", b.x);
+        if (mark) node.appendChild(el("span", "law-rev", mark));
+      } else node = el("p", "law-p", (b.x || "") + mark);
       node.id = "b" + bi;
       frag.appendChild(node);
     });

@@ -34,6 +34,13 @@ const S = [
   { name: "laws-search", url: "/#laws", ready: ".law-row", steps: ["(() => { const i = document.querySelector('#lib-q'); i.value = '輪值津貼'; document.querySelector('#lib-go').click(); })()"], wait: 2500, expect: { hits: 6 }, probe: "hits: q('#lib-hits a.hit').length" },
   { name: "laws-search2", url: "/#laws", ready: ".law-row", steps: ["(() => { const i = document.querySelector('#lib-q'); i.value = '年假 工作日'; document.querySelector('#lib-go').click(); })()"], wait: 3000, expect: { hits: 41 }, probe: "hits: q('#lib-hits a.hit').length" },
   { name: "laws-search-none", url: "/#laws", ready: ".law-row", steps: ["(() => { const i = document.querySelector('#lib-q'); i.value = 'zzzzqqqq不存在'; document.querySelector('#lib-go').click(); })()"], wait: 2000, expect: { hits: 0 }, probe: "hits: q('#lib-hits a.hit').length, box: t('#lib-hits').slice(0, 12)" },
+  // 只在本機版跑（網站版的產生按鈕是停用的）：選「考場版」→ 全選 → 產生 → 結果區出現下載連結（已有相同檔案時幾乎即時；首次約 15 秒）
+  { name: "laws-export-plain", url: "/#laws", ready: ".law-row", local: true,
+    steps: ["(() => { const r = document.querySelector('#ver-exam'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); })()", { wait: 300 },
+            "(() => { document.querySelectorAll('[data-pick]').forEach((x) => { x.checked = true; }); document.querySelector('#exp-go').click(); })()"],
+    expect: { docxDisabled: true, docxUnchecked: false, pdfChecked: true }, probe: "docxDisabled: document.querySelector('#fmt-docx').disabled, docxUnchecked: document.querySelector('#fmt-docx').checked, pdfChecked: document.querySelector('#fmt-pdf').checked",
+    then: ["for (let i = 0; i < 200 && !document.querySelector('#exp-result h3, #exp-result .error'); i++) await new Promise((r) => setTimeout(r, 400));", { wait: 500 }],
+    expect2: { h3: "考場版已產生（只有法例原文）", link: true }, probe2: "h3: t('#exp-result h3'), link: /fmt=pdf/.test((document.querySelector('#exp-result a.btn.primary') || {}).href || ''), linkText: ((document.querySelector('#exp-result a.btn.primary') || {}).textContent || '').slice(0, 14), err: (document.querySelector('#exp-result .error') || {}).textContent || null" },
   { name: "law-staff", url: "/#law/utm-staff", ready: "#law-main .law-art", wait: 1200, expect: { arts: 236, imgsOk: 2 }, probe: "arts: q('#law-main .law-art').length, imgs: imgs('#law-main img.law-img'), imgsOk: imgs('#law-main img.law-img').filter((x) => x === 'ok').length" },
   { name: "law-csstatute", url: "/#law/csstatute", ready: "#law-main .law-art", wait: 1200, expect: { arts: 376, imgsOk: 3 }, probe: "arts: q('#law-main .law-art').length, imgsOk: imgs('#law-main img.law-img').filter((x) => x === 'ok').length" },
   { name: "law-constitution", url: "/#law/constitution", ready: "#law-main", wait: 800, expect: { arts: 190 }, probe: "arts: q('#law-main .law-art').length" },
@@ -74,6 +81,7 @@ const run = async (steps) => { for (const st of steps || []) { if (typeof st ===
 let failed = 0;
 for (const s of S) {
   if (only && !only.includes(s.name)) continue;
+  if (s.local && !/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:|\/|$)/.test(B)) continue;   // 只在本機版跑的情境
   await send("Emulation.setDeviceMetricsOverride", { width: s.w || 1280, height: s.h || 820, deviceScaleFactor: 1, mobile: (s.w || 1280) < 600 });
   await send("Emulation.setEmulatedMedia", { media: "", features: [{ name: "prefers-color-scheme", value: "light" }, { name: "prefers-reduced-motion", value: "reduce" }] });
   await send("Page.navigate", { url: "about:blank" }); await sleep(200);

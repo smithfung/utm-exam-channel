@@ -14,6 +14,7 @@
   chaps   章：[{x, tp, lv, sec, path}]
   secs    部分（條號重新起算時分段）：[{title}]
   notes   公報編者註的數目；flags 結尾星號的數目（兩者在匯出時都不輸出）
+  fl      帶星號的條文按隨後的註記下：R 已廢止、N 不生效、A 附加、P 重新公布、C 已更改（只有帶星號的區塊才有）
 """
 import html
 import json
@@ -35,8 +36,14 @@ ART_AMEND_RE = re.compile(r"^(第[%s]+條)\s*[—－–-]{1,2}\s*(\S.*)$" % CN)
 ANNEX_RE = re.compile(r"^(附件[%s]+|表[%s]+(?:及表[%s]+)?)$" % (CN, CN, CN))   # 附件一、表一、表五及表六：當第二章級標題，進目錄
 CHAP_RE = re.compile(r"^第([%s]+)(編|部分|部|分|章|節|卷|標)$" % CN)
 ORD_RE = re.compile(r"^[一二三四五六七八九十百]+、")
-NOTE_RE = re.compile(r"^[*＊]+$|^[*＊]+\s*(?:已更改|已廢止|不生效|附加|已被)|本法規的內容已被.*重新公布|^\[?葡文版本\]?$|^返回頂部$|^頂端$")
+NOTE_RE = re.compile(r"^[*＊]+$|^[*＊]+\s*(?:已更改|已廢止|不生效|附加|已被|請查閱)|本法規的內容已被.*重新公布|^\[?葡文版本\]?$|^返回頂部$|^頂端$|^註[：:]\s*第\d+/\d{4}號")
+# 「請查閱：」之後的公告清單（紅字註的延續）：頁面用單格表格排，不是法例的表格
+NOTE_LIST_RE = re.compile(r"第\d+/\d{4}號(?:行政長官公告|決議)\s*[-－—]\s*(?:命令公佈|通過)")
 FLAG_RE = re.compile(r"(?<=[。；，：）])[*＊]+|[*＊]+$")   # 段末，或緊跟標點之後的公報星號
+NOTE_STARS_RE = re.compile(r"^([*＊]+)\s*(.*)$")         # 編者註開頭的星號（一個或兩個）和它的文字
+# 帶星號的條文配上隨後的註之後，記在區塊的 fl：R 已廢止、N 不生效、A 附加、P 重新公布、C 已更改。
+# 匯出時 R、N 寫成「［廢止］」「［不生效］」（官方重新公布本《通則》的寫法），其餘不輸出。
+NOTE_KIND = (("已廢止", "R"), ("不生效", "N"), ("附加", "A"), ("已被", "P"), ("重新公布", "P"), ("已更改", "C"))
 IMG_SRC = {
     "utm-staff": {"https://images.bo.dsaj.gov.mo//bo/i/2026/35/Images_despce2072026001.jpeg": ("sources/img/formula100.jpeg", "utm-staff-1.jpeg"),
                   "https://images.bo.dsaj.gov.mo//bo/i/2026/35/Images_despce2072026002.jpeg": ("sources/img/formula102.jpeg", "utm-staff-2.jpeg")},
@@ -203,12 +210,19 @@ H = ("h1", "h2", "h3", "h4", "h5", "h6")
 
 
 def structure(raw, law):
-    """給區塊標上條號、章節、部分；辨認編者註；去掉段末星號。"""
+    """給區塊標上條號、章節、部分；辨認編者註；去掉星號，並按隨後的註記下 fl（R 已廢止、N 不生效……）。"""
     out, arts, chaps, secs = [], [], [], []
     sec, main_prev, main_suf, ai, path = 0, None, "", None, []
     in_quote = sec_fresh = seen_art = False
     n_notes = n_flags = 0
+    pending = []            # 自上一個編者註以來帶星號的區塊或表格格：[(目標, 星數)]
+    stars = []              # 現在這個區塊帶的星號（每個配對一個數字：1 或 2）
     i = 0
+
+    def emit(nb):
+        out.append(nb)
+        for s in stars:
+            pending.append((nb, s))
     while i < len(raw):
         b = dict(raw[i])
         x, t = b.get("x", ""), b["t"]
@@ -218,8 +232,16 @@ def structure(raw, law):
             i += 1
             continue
         if t == "table":
+            cells = [c for row in b["rows"] for c in row]
+            if len(cells) == 1 and NOTE_LIST_RE.search(cells[0].get("x", "")):
+                n_notes += 1                     # 「請查閱：」的公告清單：印務局的編者註
+                pending = [(tgt, s) for tgt, s in pending if s != 1]     # 它就是前面帶一個星號的標題的註
+                i += 1
+                continue
             for row in b["rows"]:
                 for c in row:
+                    for m in FLAG_RE.finditer(c["x"]):
+                        pending.append((c, len(m.group(0))))
                     c["x"] = norm(html.unescape(re.sub(r"[*＊]+", "", c["x"])))
             b["rows"] = [[c for c in row if c["x"]] for row in b["rows"]]
             b["rows"] = [row for row in b["rows"] if row]
@@ -248,12 +270,22 @@ def structure(raw, law):
             continue
         if is_note(x):
             n_notes += 1
+            m_nt = NOTE_STARS_RE.match(x)
+            kind = next((k for w, k in NOTE_KIND if w in m_nt.group(2)), "") if m_nt else ""
+            if kind and pending:                    # 這個註屬於自上一個註以來、同樣星數的條文
+                keep = []
+                for tgt, s in pending:
+                    if s == len(m_nt.group(1)):
+                        tgt["fl"] = kind if tgt.get("fl") not in ("R", "N") else tgt["fl"]     # 既改過又廢止的，記廢止
+                    else:
+                        keep.append((tgt, s))
+                pending = keep
             i += 1
             continue
-        x2 = FLAG_RE.sub("", x)
-        if x2 != x:
+        stars = [len(m.group(0)) for m in FLAG_RE.finditer(x)]
+        x = FLAG_RE.sub("", x)
+        if stars:
             n_flags += 1
-        x = x2
         if not x:
             i += 1
             continue
@@ -270,7 +302,7 @@ def structure(raw, law):
             if i + 1 < len(raw) and raw[i + 1]["t"] in H and _topic_ok(raw[i + 1].get("x", "")):
                 tp = FLAG_RE.sub("", raw[i + 1]["x"])
                 i += 1
-            out.append({"t": "chap", "x": x, "tp": tp, "lv": lv, "ci": len(path) - 1, "sec": sec, "ai": ai})
+            emit({"t": "chap", "x": x, "tp": tp, "lv": lv, "ci": len(path) - 1, "sec": sec, "ai": ai})
             chaps.append({"x": x, "tp": tp, "lv": lv, "sec": sec, "path": [q[1] for q in path], "b": len(out) - 1})
         elif law.get("amend") and heading and "修正案" in x and out and out[-1]["t"] == "hr" and seen_art:
             sec += 1                                         # 橫線之後的「憲法修正案」：新的部分
@@ -280,7 +312,7 @@ def structure(raw, law):
                 i += 1
                 title += raw[i]["x"]
             secs.append({"title": title})
-            out.append({"t": "h3", "x": x, "sec": sec, "ci": len(path) - 1})
+            emit({"t": "h3", "x": x, "sec": sec, "ci": len(path) - 1})
         elif (m_art or m_pair) and not x.startswith("“"):
             n = cn2int(m_pair.group(1)[1:-1]) if m_pair else cn2int(m_art.group(1))
             n2 = cn2int(m_pair.group(2)[1:-1]) if m_pair else None
@@ -288,7 +320,7 @@ def structure(raw, law):
             key, prev_key = (n, suf), (main_prev, main_suf)     # 條序：第54條 → 第54-A條 → 第55條
             quoted = in_quote and not (main_prev is not None and n == main_prev + 1 and not suf)   # 引文裡的條號不是本法的條
             if quoted:
-                out.append({"t": "h3", "x": x, "ai": ai, "ci": max(0, len(path) - 1)})
+                emit({"t": "h3", "x": x, "ai": ai, "ci": max(0, len(path) - 1)})
             else:
                 if seen_art and not sec_fresh and main_prev is not None and key <= prev_key:   # 條號重新起算：新的部分
                     sec += 1
@@ -306,7 +338,7 @@ def structure(raw, law):
                 if i + 1 < len(raw) and raw[i + 1]["t"] in H and _topic_ok(raw[i + 1].get("x", "")):
                     tp = FLAG_RE.sub("", raw[i + 1]["x"])
                     i += 1
-                out.append({"t": "art", "x": x, "n": n, "n2": n2, "suf": suf, "tp": tp, "sec": sec, "ci": max(0, len(path) - 1)})
+                emit({"t": "art", "x": x, "n": n, "n2": n2, "suf": suf, "tp": tp, "sec": sec, "ci": max(0, len(path) - 1)})
                 arts.append({"n": n, "n2": n2, "suf": suf, "x": x, "tp": tp, "sec": sec, "b": len(out) - 1})
                 ai = len(arts) - 1
         else:
@@ -315,7 +347,7 @@ def structure(raw, law):
             if path:
                 b["ci"] = len(path) - 1
             b["x"] = x
-            out.append(b)
+            emit(b)
         if closes:
             in_quote = False
         i += 1

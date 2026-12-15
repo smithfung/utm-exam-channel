@@ -430,6 +430,7 @@ a.law-ol-art:hover { color: var(--accent); text-decoration: none; }
 .law-ch3 { font-size: 15.5px; margin: 14px 0 4px; color: var(--muted); }
 .law-art { font-size: 15.5px; margin: 16px 0 4px; }
 .law-art .tp { font-weight: 400; color: var(--muted); margin-left: 8px; }
+.law-art .law-rev, .law-ch .law-rev, .law-hd .law-rev { font-weight: 400; color: var(--muted); margin-left: 8px; }
 .law-p { margin: 4px 0; text-indent: 2em; }
 .law-hd { font-weight: 700; margin: 14px 0 4px; text-indent: 0; }
 .law-tab { border-collapse: collapse; margin: 8px 0; font-size: 13.5px; }

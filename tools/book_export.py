@@ -33,8 +33,12 @@ import make_print as mp  # noqa: E402  （沿用 verify：逐行對位和字數�
 
 TOOL_BIN = Path(os.environ.get("UTM_TOOL_BIN", "/Users/watson/.zcode/preinstalled-tools/production/bin"))
 CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-BOOK_VERSION = "4"          # 改動排版或內容處理時遞增，讓快取失效
+BOOK_VERSION = "5"          # 改動排版或內容處理時遞增，讓快取失效
 PAIRS_PER_ROW = 4           # 條文索引每行幾組「條號 頁碼」
+REV_MARK = {"R": "［廢止］", "N": "［不生效］"}   # build_laws.py 記下的 fl：公報只用星號加註表示廢止的條文，照官方重新公布本《通則》的寫法標示
+TITLE_AFTER_RE = re.compile(r"^第\S{1,12}號(?:法律|行政法規|行政長官批示)$")   # 法規標題的上一行（「第10/2017號法律」）
+MASTHEAD = "澳門特別行政區"
+LABEL_RE = re.compile(r"^[（(]?[一二三四五六七八九十百]+[）)]?[、．，]?$")   # 只有款、項編號的段落（「二、」「（十五）」）：標記接在同一行
 
 
 class ToolMissing(RuntimeError):
@@ -61,9 +65,7 @@ def flat(s):
 
 
 # ───────────────────────── 排版 ─────────────────────────
-CSS = """
-@page { size: A4; margin: 16mm 15mm 18mm; }
-@page { @bottom-center { content: counter(page); font-size: 9pt; color: #000; } }
+CSS_TEXT = """
 html, body { font-family: "LiSong Pro", "Songti SC", "Songti TC", "STFangsong", "PingFang TC", "PingFang SC", "Heiti TC", serif;
              font-size: 10.5pt; line-height: 1.55; color: #000; }
 body { margin: 0; }
@@ -81,6 +83,7 @@ td, th { border: 1px solid #000; padding: 1.5pt 3pt; vertical-align: top; }
 table.wide { width: 100%; table-layout: auto; font-size: 8pt; }
 table.wide td, table.wide th { width: auto !important; padding: 1pt 2pt; }
 img { display: block; margin: 3pt auto; max-height: 24pt; }
+p.hd.title { font-size: 16pt; margin: 4pt 0 8pt; }   /* 只有原文：法規自己的標題放大 */
 /* 總目錄 */
 h1.book { margin-bottom: 10pt; }
 table.toc { font-size: 10pt; line-height: 1.4; margin: 0 0 10pt; }
@@ -99,6 +102,10 @@ table.idx td { border: 0; padding: 0.8pt 10pt 0.8pt 0; white-space: nowrap; font
 table.idx td div { display: flex; justify-content: space-between; }
 table.idx td div b { font-weight: 400; }
 """
+PAGE = "@page { size: A4; margin: 16mm 15mm 18mm; }\n"
+FOOTER = "@page { @bottom-center { content: counter(page); font-size: 9pt; color: #000; } }\n"
+CSS = PAGE + FOOTER + CSS_TEXT
+PLAIN_CSS = PAGE + CSS_TEXT          # 只有原文（考場版）：頁底沒有頁碼
 
 
 def art_label(a):
@@ -118,30 +125,67 @@ def sec_label(law, sec):
     return title[:26] or "第 %d 部分" % (sec + 1)
 
 
-def law_body(law, markers, img_uri=True):
+H = ("h1", "h2", "h3", "h4", "h5", "h6")
+
+
+def _skipped(law, bi, plain):
+    """law_body 不輸出的區塊：編者註、頁面目錄、橫線；只有原文時，頁面頂端跟下一行重複的標題只印一次。"""
+    b = law["blocks"][bi]
+    if b["t"] in ("note", "nav", "hr"):
+        return True
+    nx = law["blocks"][bi + 1:bi + 2]
+    return bool(plain and bi == 0 and b["t"] == "h1" and nx and nx[0]["t"] in H and flat(nx[0].get("x")) == flat(b.get("x")))
+
+
+def _title_block(law):
+    """只有原文時放大的那一行：頁面頂端第一個不是「澳 門 特 別 行 政 區」的標題，或緊接「第X號法律」之後的標題。回傳區塊索引。"""
+    shown = [(bi, b) for bi, b in enumerate(law["blocks"]) if not _skipped(law, bi, True)]
+    for k, (bi, b) in enumerate(shown[:6]):
+        fx = flat(b.get("x"))
+        if b["t"] not in ("h1", "h2") or fx == MASTHEAD:
+            continue
+        if TITLE_AFTER_RE.match(fx):                      # 「第X號法律」之後那一行才是標題
+            return shown[k + 1][0] if k + 1 < len(shown) and shown[k + 1][1]["t"] in H else None
+        return bi if k == 0 else None                     # 頁面第一行就是標題；其他的（如「行政長官辦公室」）不是
+    return None
+
+
+def law_body(law, markers, img_uri=True, plain=False):
     """一部法例的正文 HTML；同時記下要定位頁碼的標題（法規名稱、編章、條號）。
-    img_uri：圖片用 file:// 網址（Chrome 用）；False 時用普通路徑（pandoc 不會解讀網址裡的 %20）。"""
-    out = ['<section class="law">', "<h1>%s</h1>" % esc(law["title"])]
-    markers.append(("law", law["id"], law["title"]))
+    img_uri：圖片用 file:// 網址（Chrome 用）；False 時用普通路徑（pandoc 不會解讀網址裡的 %20）。
+    plain（只有原文）：不另加法規名稱這一行，用頁面自己的標題。
+    公報只用星號加註表示已廢止的條文（fl 為 R、N），在條號或標題之後印「［廢止］」「［不生效］」。"""
+    out = ['<section class="law">']
+    if not plain:
+        out.append("<h1>%s</h1>" % esc(law["title"]))
+        markers.append(("law", law["id"], law["title"]))
     cols = max((sum(c["cs"] for c in row) for b in law["blocks"] if b["t"] == "table" for row in b["rows"]), default=0)
+    title_bi = _title_block(law) if plain else None
     for bi, b in enumerate(law["blocks"]):
         t = b["t"]
-        if t in ("note", "nav", "hr"):
+        if _skipped(law, bi, plain):
             continue
+        mark = REV_MARK.get(b.get("fl"), "")
         if t == "art":
             txt = b["x"] + ("　" + b["tp"] if b.get("tp") else "")
             out.append("<h3>%s</h3>" % esc(txt))
+            if mark:
+                out.append('<p class="rev">%s</p>' % mark)
             markers.append(("art", (law["id"], b["sec"], b["n"], b.get("suf", "")), txt))
         elif t == "chap":
             txt = b["x"] + ("　" + b["tp"] if b.get("tp") else "")
             tag = "h2" if b["lv"] <= 2 else "h3"
             out.append("<%s>%s</%s>" % (tag, esc(txt), tag))
+            if mark:
+                out.append('<p class="rev">%s</p>' % mark)
             if b["lv"] <= 2:
                 markers.append(("chap", (law["id"], bi), txt))
-        elif t in ("h1", "h2", "h3", "h4", "h5", "h6"):
+        elif t in H:
             lv = int(t[1])
-            cls = "hd" if lv > 2 else "hd %s" % t
+            cls = ("hd" if lv > 2 else "hd %s" % t) + (" title" if bi == title_bi else "")
             out.append('<p class="%s">%s</p>' % (cls, esc(b["x"])))
+            if mark:
+                out.append('<p class="rev">%s</p>' % mark)
         elif t == "table":
             cls = "lawtab" + (" wide" if cols >= 16 else "")
             rows = []
@@ -153,15 +197,19 @@ def law_body(law, markers, img_uri=True):
                         extra += ' colspan="%d"' % c["cs"]
                     if c.get("rs", 1) > 1:
                         extra += ' rowspan="%d"' % c["rs"]
-                    cells.append("<%s%s>%s</%s>" % ("th" if c.get("h") else "td", extra, esc(c["x"]), "th" if c.get("h") else "td"))
+                    cells.append("<%s%s>%s</%s>" % ("th" if c.get("h") else "td", extra, esc(c["x"] + REV_MARK.get(c.get("fl"), "")), "th" if c.get("h") else "td"))
                 rows.append("<tr>%s</tr>" % "".join(cells))
             out.append('<table class="%s">%s</table>' % (cls, "".join(rows)))
         elif t == "img":
             p = ROOT / "static" / b["x"].lstrip("/static/")
             if p.is_file():
                 out.append('<img src="%s">' % (p.resolve().as_uri() if img_uri else esc(str(p.resolve()))))
+        elif mark and LABEL_RE.match(b["x"].strip()):
+            out.append("<p>%s%s</p>" % (esc(b["x"]), mark))      # 「二、」「（十五）」這樣只有編號的段落：標記接在同一行
         else:
             out.append("<p>%s</p>" % esc(b["x"]))
+            if mark:
+                out.append('<p class="rev">%s</p>' % mark)
     out.append("</section>")
     return "".join(out)
 
@@ -203,11 +251,14 @@ def front_matter(laws, pages):
     return '<section class="front">%s%s</section>' % ("".join(toc), "".join(idx))
 
 
-def document_html(laws, pages):
-    body = []
-    markers = []
+def document_html(laws, pages, plain=False):
+    """plain=True（只有原文）：沒有總目錄、條文索引和頁碼，只有逐部原文。"""
+    body, markers = [], []
     for law in laws:
-        body.append(law_body(law, markers))
+        body.append(law_body(law, markers, plain=plain))
+    if plain:
+        return ('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>考試範圍法例文本</title>'
+                "<style>%s</style></head><body>%s</body></html>" % (PLAIN_CSS, "".join(body))), markers
     return ('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>考試範圍法例文本</title>'
             "<style>%s</style></head><body>%s%s</body></html>" % (CSS, front_matter(laws, pages), "".join(body))), markers
 
@@ -258,21 +309,27 @@ def docx_html(laws, pages=None, front=True):
     return ('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">%s</head><body>%s</body></html>' % (title, "".join(parts)))
 
 
-def clean_lines(laws):
+def clean_lines(laws, plain=False):
+    """PDF 裡應該有的每一行（mp.verify 用），要跟 law_body 輸出的一致。"""
     lines = []
     for law in laws:
-        lines.append(law["title"])
-        for b in law["blocks"]:
-            if b["t"] in ("note", "nav", "hr", "img"):
+        if not plain:
+            lines.append(law["title"])
+        for bi, b in enumerate(law["blocks"]):
+            if b["t"] == "img" or _skipped(law, bi, plain):
                 continue
+            mark = REV_MARK.get(b.get("fl"), "")
             if b["t"] == "table":
-                lines.extend(c["x"] for row in b["rows"] for c in row)
-            elif b["t"] == "art":
-                lines.append(b["x"] + (b.get("tp") or ""))
-            elif b["t"] == "chap":
-                lines.append(b["x"] + (b.get("tp") or ""))
+                lines.extend(c["x"] + REV_MARK.get(c.get("fl"), "") for row in b["rows"] for c in row)
+            elif mark and b["t"] == "p" and LABEL_RE.match(b["x"].strip()):
+                lines.append(b["x"] + mark)
             else:
-                lines.append(b["x"])
+                if b["t"] in ("art", "chap"):
+                    lines.append(b["x"] + (b.get("tp") or ""))
+                else:
+                    lines.append(b["x"])
+                if mark:
+                    lines.append(mark)
     return lines
 
 
@@ -483,22 +540,26 @@ def load():
     return json.loads((ROOT / "content/laws.json").read_text(encoding="utf-8"))["laws"]
 
 
-def cache_key(law_ids, laws):
+def cache_key(law_ids, laws, plain=False):
     h = hashlib.sha256()
     h.update(BOOK_VERSION.encode())
-    h.update(CSS.encode())
+    h.update((PLAIN_CSS if plain else CSS).encode())
     for law in laws:
         h.update(json.dumps([law["id"], law["blocks"], law["arts"], law["chaps"], law["secs"], law["title"], law["cite"]], ensure_ascii=False, sort_keys=True).encode())
     h.update(("|".join(law_ids)).encode())
     h.update(("docx:" + ("static" if LIBREOFFICE[0] else "field")).encode())     # DOCX 目錄的做法不同，檔案也不同
+    h.update(("|plain" if plain else "").encode())
     return h.hexdigest()[:12]
 
 
-def build(law_ids, fmts, out_dir, progress=None):
-    """產生選定法例的列印版。回傳 {pdf, docx, pages, stats}。progress(stage, done, total) 回報進度。"""
+def build(law_ids, fmts, out_dir, progress=None, plain=False):
+    """產生選定法例的列印版。回傳 {pdf, docx, pages, stats}。progress(stage, done, total) 回報進度。
+    plain=True（只有原文，考場用）：只產生 PDF——沒有總目錄、條文索引和頁碼，排一次即可。"""
     def say(stage, done, total):
         if progress:
             progress(stage, done, total)
+    if plain:
+        fmts = ["pdf"]
     all_laws = load()
     order = {l["id"]: i for i, l in enumerate(all_laws)}
     laws = sorted([l for l in all_laws if l["id"] in law_ids], key=lambda l: order[l["id"]])
@@ -511,16 +572,32 @@ def build(law_ids, fmts, out_dir, progress=None):
         raise ToolMissing("找不到 Chrome：%s；可設定環境變數 CHROME 指定" % CHROME)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    key = cache_key(law_ids, laws)
-    pdf, docx = out_dir/ ("法例文本-%s.pdf" % key), out_dir / ("法例文本-%s.docx" % key)
+    key = cache_key(law_ids, laws, plain)
+    pdf = out_dir / (("法例文本-純原文-%s.pdf" if plain else "法例文本-%s.pdf") % key)
+    docx = out_dir / ("法例文本-%s.docx" % key)
     static_toc = LIBREOFFICE[0] is not None
-    total = (3 if "pdf" in fmts else 0) + (3 if static_toc else 1) * (1 if "docx" in fmts else 0)
+    total = 2 if plain else (3 if "pdf" in fmts else 0) + (3 if static_toc else 1) * (1 if "docx" in fmts else 0)
     done = 0
-    res = {"key": key, "laws": [l["id"] for l in laws], "articles": sum(len(l["arts"]) for l in laws)}
+    res = {"key": key, "plain": plain, "laws": [l["id"] for l in laws], "articles": sum(len(l["arts"]) for l in laws)}
     with tempfile.TemporaryDirectory(prefix="utm-book-") as td:
         work = Path(td)
-        html1, markers = document_html(laws, None)
+        html1, markers = document_html(laws, None, plain)
         (work / "pass1.html").write_text(html1, encoding="utf-8")
+        if plain:
+            say("pdf-pass", done, total)
+            raw = work / "plain.pdf"
+            chrome_pdf(work / "pass1.html", raw, work / "profile")
+            done += 1
+            say("pdf-verify", done, total)
+            shutil.copy2(str(raw), str(pdf))
+            chars, chk = mp.verify(clean_lines(laws, True), pdf)
+            res["pdf"] = str(pdf)
+            res["pages_total"] = len(pdf_page_lines(pdf))
+            res["pdf_check"] = {"missing_blocks": chk["有段落缺失"], "lines_not_found": chk["整行找不到"],
+                                "chars_lost": len(chk["PDF 少了的字"]), "chars_extra": chk["PDF 多出的字"],
+                                "revoked_marks": sum(1 for l in laws for b in l["blocks"] if b.get("fl") in REV_MARK),
+                                "law_start_pages": _law_start_pages(laws, pdf_page_lines(pdf))}
+            return res
         if "pdf" in fmts:
             printed, found = None, None          # printed：排進最後一份 PDF 的頁碼；found：在該 PDF 裡實際找到的頁碼
             for attempt in (1, 2, 3):
@@ -567,3 +644,25 @@ def build(law_ids, fmts, out_dir, progress=None):
                                      "toc_entries_without_page": sum(1 for k in wanted if k not in dpages),
                                      "law_start_pages": {l["id"]: dpages[("law", l["id"])] for l in laws}}
     return res
+
+
+def _law_start_pages(laws, pages):
+    """每部法例從第幾頁開始（1 起算）：依次找該部最初兩行所在的最早一頁。只有原文的版本用。"""
+    res, low = {}, 0
+    for law in laws:
+        shown = [flat(b.get("x")) for bi, b in enumerate(law["blocks"]) if b["t"] != "img" and not _skipped(law, bi, True)]
+        first, second = (shown + ["", ""])[:2]
+        head = second[:12]                   # 第二行可能很長被折行，也可能跟後面的標題排在同一行：比對開頭 12 個字
+        page = next((pi for pi in range(low, len(pages)) if pages[pi] and pages[pi][0] == first and any(line.startswith(head) for line in pages[pi])), low)
+        res[law["id"]] = page + 1
+        low = page
+    return res
+
+
+if __name__ == "__main__":
+    # 只有原文的單一 PDF（考場用）：python3 -I tools/book_export.py --plain [法例id,id]   不填法例即全部 14 部
+    plain = "--plain" in sys.argv
+    ids = [a for a in sys.argv[1:] if not a.startswith("--")]
+    law_ids = ids[0].split(",") if ids else [l["id"] for l in load()]
+    r = build(law_ids, ["pdf"], ROOT / "exports", progress=lambda s, d, n: print("  %s %d/%d" % (s, d, n)), plain=plain)
+    print(json.dumps(r, ensure_ascii=False, indent=1))

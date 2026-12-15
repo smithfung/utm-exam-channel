@@ -27,7 +27,7 @@ server.py — UTM 備考頻道 本機後端（Python 標準庫，零依賴）
   GET  /api/search?q=&law=     站內關鍵詞搜尋（多個詞以空格分隔，須全部出現）
   GET  /api/ai                 AI 批改是否已設定（不會回傳金鑰）
   GET  /api/export/status?id=  匯出進度；GET /api/export/file?id=&fmt= 下載
-  POST /api/export             {laws:[id], fmts:["pdf","docx"]} 開始匯出（背景執行）
+  POST /api/export             {laws:[id], fmts:["pdf","docx"], plain:true|false} 開始匯出（背景執行）；plain 是考場版：只有法例原文
   POST /api/check              {kind, text} 離線格式檢查
   POST /api/grade              {kind, text, topic, ai} 離線檢查＋AI 批改
   POST 一律要求自訂標頭 X-UTM: 1（別的網頁不能跨站呼叫本機伺服器）
@@ -54,7 +54,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
-__version__ = "2026.12.14.1"
+__version__ = "2026.12.15.1"
 
 ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
@@ -285,13 +285,13 @@ def _export_progress(job, stage, done, total):
     job.update(stage=names.get(stage, stage), done=done, total=total)
 
 
-def _run_export(job, law_ids, fmts):
+def _run_export(job, law_ids, fmts, plain=False):
     with _export_lock:
         job["state"] = "running"
         try:
             be = _book()
             EXPORTS.mkdir(parents=True, exist_ok=True)
-            res = be.build(law_ids, fmts, EXPORTS, lambda s, d, n: _export_progress(job, s, d, n))
+            res = be.build(law_ids, fmts, EXPORTS, lambda s, d, n: _export_progress(job, s, d, n), plain=plain)
             side = Path(res.get("pdf") or res.get("docx")).with_suffix(".json")
             side.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
             job.update(state="done", result=res, stage="完成")
@@ -299,27 +299,29 @@ def _run_export(job, law_ids, fmts):
             job.update(state="error", error=str(exc) or repr(exc), stage="失敗")
 
 
-def _start_export(law_ids, fmts):
+def _start_export(law_ids, fmts, plain=False):
+    """plain=True（考場版）：只有法例原文的 PDF——沒有總目錄、條文索引和頁碼。"""
     be = _book()
     valid = [l["id"] for l in _laws()[0]]
     law_ids = [x for x in law_ids if x in valid]
-    fmts = [x for x in fmts if x in ("pdf", "docx")]
+    fmts = ["pdf"] if plain else [x for x in fmts if x in ("pdf", "docx")]
     if not law_ids or not fmts:
         raise ValueError("沒有選法例或格式")
     order = {x: i for i, x in enumerate(valid)}
     law_ids.sort(key=lambda x: order[x])
     fmts = list(dict.fromkeys(fmts))
     job = {"id": uuid.uuid4().hex[:12], "state": "queued", "stage": "排隊中", "done": 0, "total": 4, "result": None, "error": None, "t0": time.time()}
-    key = be.cache_key(law_ids, [l for l in _laws()[0] if l["id"] in law_ids])   # 跟 build() 用同一份法例清單，才算出同一個鍵
-    files = {f: EXPORTS / ("法例文本-%s.%s" % (key, f)) for f in fmts}
-    side = EXPORTS / ("法例文本-%s.json" % key)
+    key = be.cache_key(law_ids, [l for l in _laws()[0] if l["id"] in law_ids], plain)   # 跟 build() 用同一份法例清單，才算出同一個鍵
+    stem = ("法例文本-純原文-%s" if plain else "法例文本-%s") % key
+    files = {f: EXPORTS / ("%s.%s" % (stem, f)) for f in fmts}
+    side = EXPORTS / (stem + ".json")
     if side.is_file() and all(p.is_file() for p in files.values()):
         try:
             job.update(state="done", stage="完成（已有相同的匯出檔）", result=json.loads(side.read_text(encoding="utf-8")))
         except ValueError:
             pass
     if job["state"] != "done":
-        threading.Thread(target=_run_export, args=(job, law_ids, fmts), daemon=True).start()
+        threading.Thread(target=_run_export, args=(job, law_ids, fmts, plain), daemon=True).start()
     JOBS[job["id"]] = job
     if len(JOBS) > 40:                                   # 只保留最近的工作
         for k in sorted(JOBS, key=lambda k: JOBS[k]["t0"])[:-40]:
@@ -438,7 +440,8 @@ class Handler(BaseHTTPRequestHandler):
                         chk = res.get("pdf_check") or {}
                         out["summary"] = {"key": res.get("key"), "articles": res.get("articles"), "pages_total": res.get("pages_total"),
                                           "law_start_pages": chk.get("law_start_pages") or {},
-                                          "pdf_check": {k: chk.get(k) for k in ("toc_entries_without_page", "missing_blocks", "lines_not_found", "markers_unlocated", "toc_stable")},
+                                          "pdf_check": {k: chk.get(k) for k in ("toc_entries_without_page", "missing_blocks", "lines_not_found", "markers_unlocated", "toc_stable", "revoked_marks")},
+                                          "plain": bool(res.get("plain")),
                                           "docx_toc": res.get("docx_toc"), "docx_check": res.get("docx_check")}
                     _send_json(self, {"ok": True, "job": out})
             elif path == "/api/export/file":
@@ -496,7 +499,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("body must be a JSON object")
             if path == "/api/export":
                 job = _start_export([str(x) for x in (data.get("laws") or []) if isinstance(x, str)],
-                                    [str(x) for x in (data.get("fmts") or ["pdf"]) if isinstance(x, str)])
+                                    [str(x) for x in (data.get("fmts") or ["pdf"]) if isinstance(x, str)],
+                                    plain=data.get("plain") is True)
                 _send_json(self, {"ok": True, "job": {k: job[k] for k in ("id", "state", "stage", "done", "total", "error")}})
             elif path in ("/api/check", "/api/grade"):
                 import writing
