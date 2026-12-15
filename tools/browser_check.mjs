@@ -48,6 +48,12 @@ const S = [
     expect: { pagesEnabled: true, pagesChecked: true, docxDisabled: true }, probe: "pagesEnabled: !document.querySelector('#ver-pages').disabled, pagesChecked: document.querySelector('#ver-pages').checked, docxDisabled: document.querySelector('#fmt-docx').disabled",
     then: ["for (let i = 0; i < 200 && !document.querySelector('#exp-result h3, #exp-result .error'); i++) await new Promise((r) => setTimeout(r, 400));", { wait: 500 }],
     expect2: { h3: "考場版已產生（只有法例原文）", withPages: true }, probe2: "h3: t('#exp-result h3'), withPages: /頁底有頁碼/.test(t('#exp-result li')), err: (document.querySelector('#exp-result .error') || {}).textContent || null" },
+  // 四色分夾的一鍵選取：按「紅夾」只勾 14.6、14.7、14.8；按「綠夾」只勾 14.11 至 14.14
+  { name: "laws-export-groups", url: "/#laws", ready: ".law-row", local: true,
+    steps: ["document.querySelector('[data-sel=\"red\"]').click()", { wait: 200 }],
+    expect: { picked: "utm-law,utm-charter,utm-staff" }, probe: "picked: q('[data-pick]').filter((b) => b.checked).map((b) => b.getAttribute('data-pick')).join(',')",
+    then: ["document.querySelector('[data-sel=\"green\"]').click()", { wait: 200 }],
+    expect2: { picked: "csstatute,career,eval31,eval8" }, probe2: "picked: q('[data-pick]').filter((b) => b.checked).map((b) => b.getAttribute('data-pick')).join(',')" },
   // 切回溫習版：頁碼的選項停用並取消勾選
   { name: "laws-export-study-again", url: "/#laws", ready: ".law-row", local: true,
     steps: ["(() => { const r = document.querySelector('#ver-exam'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); const c = document.querySelector('#ver-pages'); c.checked = true; })()", { wait: 200 },

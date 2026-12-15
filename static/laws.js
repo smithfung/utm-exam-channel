@@ -125,6 +125,11 @@
           <button type="button" class="chip-btn" data-sel="all">全選</button>
           <button type="button" class="chip-btn" data-sel="none">清除</button>
           <button type="button" class="chip-btn" data-sel="changed">只選需要現行文本的 6 部</button>
+          <span class="muted small exp-groups">四色分夾：</span>
+          <button type="button" class="chip-btn" data-sel="red">🔴 紅夾</button>
+          <button type="button" class="chip-btn" data-sel="blue">🔵 藍夾</button>
+          <button type="button" class="chip-btn" data-sel="green">🟢 綠夾</button>
+          <button type="button" class="chip-btn" data-sel="yellow">🟡 黃夾</button>
           <button type="button" class="btn primary" id="exp-go">產生列印版</button>
         </div>
         <p class="muted small">產生後檔案放在專案的 <code>exports/</code>。同樣的選取再做一次會直接用已有的檔案。</p>
@@ -147,7 +152,10 @@
       const b = e.target.closest("[data-sel]");
       if (!b) return;
       const mode = b.getAttribute("data-sel");
-      $$("[data-pick]").forEach((x) => { x.checked = mode === "all" ? true : mode === "none" ? false : CHANGED.includes(x.getAttribute("data-pick")); });
+      $$("[data-pick]").forEach((x) => {
+        const id = x.getAttribute("data-pick");
+        x.checked = mode === "all" ? true : mode === "none" ? false : GROUPS[mode] ? GROUPS[mode].includes(id) : CHANGED.includes(id);
+      });
     });
     $("#exp-go").addEventListener("click", () => runExport(list));
     if (remote) $("#exp-go").disabled = true;
@@ -226,6 +234,9 @@
 
   /* ═══════════ 閱讀 ═══════════ */
   const REV_MARK = { R: "［廢止］", N: "［不生效］" };       // build_laws.py 記下的 fl：公報只用星號加註表示廢止的條文（跟列印版的寫法相同）
+  // 四色分夾（按帶入考場的分組）：紅＝澳旅大專屬法規，藍＝程序與採購，綠＝公職制度與評核，黃＝憲制與高等教育框架
+  const GROUPS = { red: ["utm-law", "utm-charter", "utm-staff"], blue: ["cpa", "proc-law", "proc-reg"],
+                   green: ["csstatute", "career", "eval31", "eval8"], yellow: ["constitution", "basiclaw", "helaw", "hereg"] };
   const LABEL_ONLY = /^[（(]?[一二三四五六七八九十百]+[）)]?[、．，]?$/;   // 只有款、項編號的段落：標記接在同一行
   function tableEl(b, bi) {
     const wrap = el("div", "table-wrap"), tb = el("table", "law-tab");

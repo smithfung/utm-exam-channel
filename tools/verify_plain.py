@@ -2,8 +2,9 @@
 # -*- coding: utf-8 -*-
 """verify_plain.py — 核對「只有原文」的 PDF（tools/book_export.py --plain 的輸出）。
 
-用法（在專案根目錄）：python3 -I tools/verify_plain.py <PDF> [--pages]
+用法（在專案根目錄）：python3 -I tools/verify_plain.py <PDF> [--pages] [--laws id,id]
   --pages：這份 PDF 的頁底有頁碼（--plain --pages 產生的）；不寫即沒有頁碼。
+  --laws：PDF 只含這幾部法例時要寫（只做部分法例的 --plain）；不寫即全部 14 部。
 PDF 是用現在的 content/laws.json 核對的；資料改過之後舊的 PDF 會核對不過，要重新產生。
 
   ① 字數收支（嚴格）：PDF 全部文字的字元多重集 == 預期各行（clean_lines）的字元多重集；有頁碼時，多出來的恰好是頁碼 1…N 的數字
@@ -26,11 +27,15 @@ import book_export as be  # noqa: E402
 import make_print as mp  # noqa: E402
 
 PAGES = "--pages" in sys.argv
-args = [a for a in sys.argv[1:] if not a.startswith("--")]
+argv = sys.argv[1:]
+want = argv[argv.index("--laws") + 1].split(",") if "--laws" in argv else None
+args = [a for i, a in enumerate(argv) if not a.startswith("--") and not (i and argv[i - 1] == "--laws")]
 if not args:
-    sys.exit("用法：python3 -I tools/verify_plain.py <PDF> [--pages]")
+    sys.exit("用法：python3 -I tools/verify_plain.py <PDF> [--pages] [--laws id,id]")
 pdf = Path(args[0])
-laws = be.load()
+laws = [l for l in be.load() if want is None or l["id"] in want]        # --laws：只含這幾部（仍按通告順序）
+if not laws:
+    sys.exit("--laws 沒有對上任何法例")
 BIN = be.TOOL_BIN
 raw = subprocess.run([str(BIN / "pdftotext"), "-raw", str(pdf), "-"], capture_output=True, text=True).stdout
 pages = be.pdf_page_lines(pdf)

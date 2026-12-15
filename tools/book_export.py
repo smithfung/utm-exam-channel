@@ -670,10 +670,18 @@ def _law_start_pages(laws, pages):
 
 
 if __name__ == "__main__":
-    # 只有原文的單一 PDF（考場用）：python3 -I tools/book_export.py --plain [--pages] [法例id,id]   不填法例即全部 14 部；--pages 頁底加頁碼
-    plain = "--plain" in sys.argv
-    ids = [a for a in sys.argv[1:] if not a.startswith("--")]
+    # 只有原文的 PDF（考場用）：python3 -I tools/book_export.py --plain [--pages] [--out 另存的檔名.pdf] [法例id,id]
+    #   不填法例即全部 14 部；--pages 頁底加頁碼；--out 把結果另存一份（例如按顏色分夾命名）
+    argv = sys.argv[1:]
+    plain, pages = "--plain" in argv, "--pages" in argv
+    out_path = argv[argv.index("--out") + 1] if "--out" in argv else None
+    ids = [a for i, a in enumerate(argv) if not a.startswith("--") and not (i and argv[i - 1] == "--out")]
     law_ids = ids[0].split(",") if ids else [l["id"] for l in load()]
     r = build(law_ids, ["pdf"], ROOT / "exports", progress=lambda s, d, n: print("  %s %d/%d" % (s, d, n)),
-              plain=plain, page_numbers="--pages" in sys.argv)
+              plain=plain, page_numbers=pages)
+    if out_path:
+        dest = Path(out_path) if Path(out_path).is_absolute() else ROOT / out_path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(r["pdf"], str(dest))
+        r["out"] = str(dest)
     print(json.dumps(r, ensure_ascii=False, indent=1))
