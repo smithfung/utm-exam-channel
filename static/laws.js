@@ -92,7 +92,7 @@
     let list;
     try { list = await getLaws(); } catch (err) { view.innerHTML = errorPanel(err); return; }
     if (my !== seq) return;
-    const exp = Object.assign({ laws: list.map((l) => l.id), pdf: true, docx: true, plain: false }, LS.get(K_EXP, {}) || {});
+    const exp = Object.assign({ laws: list.map((l) => l.id), pdf: true, docx: true, plain: false, pages: false }, LS.get(K_EXP, {}) || {});
     exp.laws = exp.laws.filter((id) => list.some((l) => l.id === id));
     if (!exp.laws.length) exp.laws = list.map((l) => l.id);
     const remote = !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);   // 不是在本機版的位址開（手機經區域網路，或 GitHub Pages 的網站版）：只能閱讀
@@ -110,12 +110,13 @@
       <section class="panel no-gl" id="export-panel">
         <h2>無標註列印版（PDF／DOCX）</h2>
         ${remote ? `<p class="small exp-note"><strong>${U.static ? "網站版只能閱讀：" : "手機上只能閱讀："}</strong>產生列印版和 AI 批改${U.static ? "要在電腦上的本機版使用（在專案資料夾執行 ./start.sh，開 http://127.0.0.1:8799）" : "請在電腦的瀏覽器操作（檔案存在電腦裡）"}。</p>` : ""}
-        <p class="muted small">把勾選的法例排成一本黑白文本，公報的編者註（「已更改」「已廢止」等）和星號全部移除。<strong>溫習版</strong>：前面是總目錄（法規、編章、附件和表格的頁碼）和條文頁碼索引，之後是逐部原文，頁底有頁碼。<strong>考場版</strong>：只有逐部原文，每部從新的一頁開始，沒有目錄、索引和頁碼，全部排進同一個 PDF。</p>
+        <p class="muted small">把勾選的法例排成一本黑白文本，公報的編者註（「已更改」「已廢止」等）和星號全部移除。<strong>溫習版</strong>：前面是總目錄（法規、編章、附件和表格的頁碼）和條文頁碼索引，之後是逐部原文，頁底有頁碼。<strong>考場版</strong>：只有逐部原文，每部從新的一頁開始，沒有目錄和索引，全部排進同一個 PDF；頁碼可選（預設沒有）。</p>
         <div class="law-list is-pick">${lawRows(list, true)}</div>
         <div class="row exp-row">
           <strong>版本</strong>
           <label><input type="radio" name="exp-ver" id="ver-study" ${exp.plain ? "" : "checked"}> 溫習版</label>
           <label><input type="radio" name="exp-ver" id="ver-exam" ${exp.plain ? "checked" : ""}> 考場版（只有法例原文）</label>
+          <label id="ver-pages-label"><input type="checkbox" id="ver-pages" ${exp.pages ? "checked" : ""}> 頁底加頁碼</label>
         </div>
         <div class="row exp-row">
           <strong>格式</strong>
@@ -150,11 +151,13 @@
     });
     $("#exp-go").addEventListener("click", () => runExport(list));
     if (remote) $("#exp-go").disabled = true;
-    const syncVer = () => {                     // 考場版只有 PDF：DOCX 的勾選停用
+    const syncVer = () => {                     // 考場版只有 PDF：DOCX 的勾選停用；頁碼的選項只在考場版可用
       const plain = $("#ver-exam").checked;
       $("#fmt-pdf").disabled = plain;
       $("#fmt-docx").disabled = plain;
       if (plain) { $("#fmt-pdf").checked = true; $("#fmt-docx").checked = false; }
+      $("#ver-pages").disabled = !plain;
+      if (!plain) $("#ver-pages").checked = false;
     };
     $$('input[name="exp-ver"]').forEach((r) => r.addEventListener("change", syncVer));
     syncVer();
@@ -162,14 +165,14 @@
 
   async function runExport(list) {
     const ids = $$("[data-pick]").filter((b) => b.checked).map((b) => b.getAttribute("data-pick")).sort((a, b) => list.findIndex((l) => l.id === a) - list.findIndex((l) => l.id === b));
-    const plain = $("#ver-exam").checked;
+    const plain = $("#ver-exam").checked, pages = plain && $("#ver-pages").checked;
     const fmts = plain ? ["pdf"] : [$("#fmt-pdf").checked ? "pdf" : "", $("#fmt-docx").checked ? "docx" : ""].filter(Boolean);
     if (!ids.length || !fmts.length) { toast("先勾選法例和格式"); return; }
-    LS.set(K_EXP, { laws: ids, pdf: $("#fmt-pdf").checked, docx: $("#fmt-docx").checked, plain });
+    LS.set(K_EXP, { laws: ids, pdf: $("#fmt-pdf").checked, docx: $("#fmt-docx").checked, plain, pages });
     const prog = $("#exp-progress"), bar = $("#exp-bar"), stage = $("#exp-stage"), res = $("#exp-result"), go = $("#exp-go");
     prog.hidden = false; res.innerHTML = ""; go.disabled = true;
     try {
-      let job = (await U.postJson("/api/export", { laws: ids, fmts, plain })).job;
+      let job = (await U.postJson("/api/export", { laws: ids, fmts, plain, pages })).job;
       job = (await U.getJson("/api/export/status?id=" + job.id)).job;      // 已有相同檔案時直接是完成狀態：先取一次核對摘要
       const t0 = performance.now();
       while (job.state === "queued" || job.state === "running") {
@@ -194,7 +197,7 @@
       res.appendChild(links);
       const ul = el("ul", "tight small");
       if (s.plain) {
-        ul.appendChild(el("li", "", "只有法例原文：沒有總目錄、條文索引和頁碼，" + ids.length + " 部法例都在這一個 PDF 裡，每部從新的一頁開始。"));
+        ul.appendChild(el("li", "", "只有法例原文：沒有總目錄和條文索引，" + (s.page_numbers ? "頁底有頁碼" : "沒有頁碼") + "，" + ids.length + " 部法例都在這一個 PDF 裡，每部從新的一頁開始。"));
         ul.appendChild(el("li", "", "逐行核對：正文有 " + (chk.missing_blocks || 0) + " 個段落沒在 PDF 裡找到，有 " + (chk.lines_not_found || 0) + " 行沒對上。"));
         ul.appendChild(el("li", "", "公報只用星號加註表示已廢止的條文，已照官方《通則》的寫法標示，共 " + (chk.revoked_marks || 0) + " 處。"));
         ul.appendChild(el("li", "", "檔案也在專案的 exports/ 資料夾。列印時選 A4、雙面、100%（不要縮放）。"));

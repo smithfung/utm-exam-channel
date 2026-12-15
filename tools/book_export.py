@@ -251,14 +251,15 @@ def front_matter(laws, pages):
     return '<section class="front">%s%s</section>' % ("".join(toc), "".join(idx))
 
 
-def document_html(laws, pages, plain=False):
-    """plain=True（只有原文）：沒有總目錄、條文索引和頁碼，只有逐部原文。"""
+def document_html(laws, pages, plain=False, page_numbers=False):
+    """plain=True（只有原文）：沒有總目錄和條文索引，只有逐部原文；page_numbers=True 時頁底有頁碼，否則沒有。"""
     body, markers = [], []
     for law in laws:
         body.append(law_body(law, markers, plain=plain))
     if plain:
+        css = CSS if page_numbers else PLAIN_CSS      # 有頁碼時用帶頁腳頁碼的樣式
         return ('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>考試範圍法例文本</title>'
-                "<style>%s</style></head><body>%s</body></html>" % (PLAIN_CSS, "".join(body))), markers
+                "<style>%s</style></head><body>%s</body></html>" % (css, "".join(body))), markers
     return ('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>考試範圍法例文本</title>'
             "<style>%s</style></head><body>%s%s</body></html>" % (CSS, front_matter(laws, pages), "".join(body))), markers
 
@@ -540,26 +541,35 @@ def load():
     return json.loads((ROOT / "content/laws.json").read_text(encoding="utf-8"))["laws"]
 
 
-def cache_key(law_ids, laws, plain=False):
+def file_stem(key, plain=False, page_numbers=False):
+    """匯出檔的主檔名（不含副檔名）。伺服器找回已有的檔案時要用同一個名字。"""
+    if not plain:
+        return "法例文本-%s" % key
+    return "法例文本-純原文-%s%s" % ("頁碼-" if page_numbers else "", key)
+
+
+def cache_key(law_ids, laws, plain=False, page_numbers=False):
     h = hashlib.sha256()
     h.update(BOOK_VERSION.encode())
-    h.update((PLAIN_CSS if plain else CSS).encode())
+    h.update(((CSS if page_numbers else PLAIN_CSS) if plain else CSS).encode())
     for law in laws:
         h.update(json.dumps([law["id"], law["blocks"], law["arts"], law["chaps"], law["secs"], law["title"], law["cite"]], ensure_ascii=False, sort_keys=True).encode())
     h.update(("|".join(law_ids)).encode())
     h.update(("docx:" + ("static" if LIBREOFFICE[0] else "field")).encode())     # DOCX 目錄的做法不同，檔案也不同
-    h.update(("|plain" if plain else "").encode())
+    h.update((("|plain" if plain else "") + ("|pages" if plain and page_numbers else "")).encode())
     return h.hexdigest()[:12]
 
 
-def build(law_ids, fmts, out_dir, progress=None, plain=False):
+def build(law_ids, fmts, out_dir, progress=None, plain=False, page_numbers=False):
     """產生選定法例的列印版。回傳 {pdf, docx, pages, stats}。progress(stage, done, total) 回報進度。
-    plain=True（只有原文，考場用）：只產生 PDF——沒有總目錄、條文索引和頁碼，排一次即可。"""
+    plain=True（只有原文，考場用）：只產生 PDF——沒有總目錄和條文索引，排一次即可；
+    page_numbers=True 時頁底有頁碼（只在 plain 之下有效），預設沒有。"""
     def say(stage, done, total):
         if progress:
             progress(stage, done, total)
     if plain:
         fmts = ["pdf"]
+    page_numbers = bool(plain and page_numbers)
     all_laws = load()
     order = {l["id"]: i for i, l in enumerate(all_laws)}
     laws = sorted([l for l in all_laws if l["id"] in law_ids], key=lambda l: order[l["id"]])
@@ -572,16 +582,16 @@ def build(law_ids, fmts, out_dir, progress=None, plain=False):
         raise ToolMissing("找不到 Chrome：%s；可設定環境變數 CHROME 指定" % CHROME)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    key = cache_key(law_ids, laws, plain)
-    pdf = out_dir / (("法例文本-純原文-%s.pdf" if plain else "法例文本-%s.pdf") % key)
+    key = cache_key(law_ids, laws, plain, page_numbers)
+    pdf = out_dir / (file_stem(key, plain, page_numbers) + ".pdf")
     docx = out_dir / ("法例文本-%s.docx" % key)
     static_toc = LIBREOFFICE[0] is not None
     total = 2 if plain else (3 if "pdf" in fmts else 0) + (3 if static_toc else 1) * (1 if "docx" in fmts else 0)
     done = 0
-    res = {"key": key, "plain": plain, "laws": [l["id"] for l in laws], "articles": sum(len(l["arts"]) for l in laws)}
+    res = {"key": key, "plain": plain, "page_numbers": page_numbers, "laws": [l["id"] for l in laws], "articles": sum(len(l["arts"]) for l in laws)}
     with tempfile.TemporaryDirectory(prefix="utm-book-") as td:
         work = Path(td)
-        html1, markers = document_html(laws, None, plain)
+        html1, markers = document_html(laws, None, plain, page_numbers)
         (work / "pass1.html").write_text(html1, encoding="utf-8")
         if plain:
             say("pdf-pass", done, total)
@@ -660,9 +670,10 @@ def _law_start_pages(laws, pages):
 
 
 if __name__ == "__main__":
-    # 只有原文的單一 PDF（考場用）：python3 -I tools/book_export.py --plain [法例id,id]   不填法例即全部 14 部
+    # 只有原文的單一 PDF（考場用）：python3 -I tools/book_export.py --plain [--pages] [法例id,id]   不填法例即全部 14 部；--pages 頁底加頁碼
     plain = "--plain" in sys.argv
     ids = [a for a in sys.argv[1:] if not a.startswith("--")]
     law_ids = ids[0].split(",") if ids else [l["id"] for l in load()]
-    r = build(law_ids, ["pdf"], ROOT / "exports", progress=lambda s, d, n: print("  %s %d/%d" % (s, d, n)), plain=plain)
+    r = build(law_ids, ["pdf"], ROOT / "exports", progress=lambda s, d, n: print("  %s %d/%d" % (s, d, n)),
+              plain=plain, page_numbers="--pages" in sys.argv)
     print(json.dumps(r, ensure_ascii=False, indent=1))

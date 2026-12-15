@@ -41,6 +41,18 @@ const S = [
     expect: { docxDisabled: true, docxUnchecked: false, pdfChecked: true }, probe: "docxDisabled: document.querySelector('#fmt-docx').disabled, docxUnchecked: document.querySelector('#fmt-docx').checked, pdfChecked: document.querySelector('#fmt-pdf').checked",
     then: ["for (let i = 0; i < 200 && !document.querySelector('#exp-result h3, #exp-result .error'); i++) await new Promise((r) => setTimeout(r, 400));", { wait: 500 }],
     expect2: { h3: "考場版已產生（只有法例原文）", link: true }, probe2: "h3: t('#exp-result h3'), link: /fmt=pdf/.test((document.querySelector('#exp-result a.btn.primary') || {}).href || ''), linkText: ((document.querySelector('#exp-result a.btn.primary') || {}).textContent || '').slice(0, 14), err: (document.querySelector('#exp-result .error') || {}).textContent || null" },
+  // 考場版加頁碼：勾「頁底加頁碼」→ 產生 → 結果說明寫明頁底有頁碼
+  { name: "laws-export-plain-pages", url: "/#laws", ready: ".law-row", local: true,
+    steps: ["(() => { const r = document.querySelector('#ver-exam'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); })()", { wait: 300 },
+            "(() => { const c = document.querySelector('#ver-pages'); c.checked = true; document.querySelectorAll('[data-pick]').forEach((x) => { x.checked = true; }); document.querySelector('#exp-go').click(); })()"],
+    expect: { pagesEnabled: true, pagesChecked: true, docxDisabled: true }, probe: "pagesEnabled: !document.querySelector('#ver-pages').disabled, pagesChecked: document.querySelector('#ver-pages').checked, docxDisabled: document.querySelector('#fmt-docx').disabled",
+    then: ["for (let i = 0; i < 200 && !document.querySelector('#exp-result h3, #exp-result .error'); i++) await new Promise((r) => setTimeout(r, 400));", { wait: 500 }],
+    expect2: { h3: "考場版已產生（只有法例原文）", withPages: true }, probe2: "h3: t('#exp-result h3'), withPages: /頁底有頁碼/.test(t('#exp-result li')), err: (document.querySelector('#exp-result .error') || {}).textContent || null" },
+  // 切回溫習版：頁碼的選項停用並取消勾選
+  { name: "laws-export-study-again", url: "/#laws", ready: ".law-row", local: true,
+    steps: ["(() => { const r = document.querySelector('#ver-exam'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); const c = document.querySelector('#ver-pages'); c.checked = true; })()", { wait: 200 },
+            "(() => { const r = document.querySelector('#ver-study'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); })()", { wait: 200 }],
+    expect: { pagesDisabled: true, pagesUnchecked: false, docxEnabled: true }, probe: "pagesDisabled: document.querySelector('#ver-pages').disabled, pagesUnchecked: document.querySelector('#ver-pages').checked, docxEnabled: !document.querySelector('#fmt-docx').disabled" },
   { name: "law-staff", url: "/#law/utm-staff", ready: "#law-main .law-art", wait: 1200, expect: { arts: 236, imgsOk: 2 }, probe: "arts: q('#law-main .law-art').length, imgs: imgs('#law-main img.law-img'), imgsOk: imgs('#law-main img.law-img').filter((x) => x === 'ok').length" },
   { name: "law-csstatute", url: "/#law/csstatute", ready: "#law-main .law-art", wait: 1200, expect: { arts: 376, imgsOk: 3 }, probe: "arts: q('#law-main .law-art').length, imgsOk: imgs('#law-main img.law-img').filter((x) => x === 'ok').length" },
   { name: "law-constitution", url: "/#law/constitution", ready: "#law-main", wait: 800, expect: { arts: 190 }, probe: "arts: q('#law-main .law-art').length" },
