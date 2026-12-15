@@ -18,24 +18,24 @@
 | 檔案 | 是甚麼 | 用來核對 | 官方網址 |
 |---|---|---|---|
 | `html/lei-5-98-M/declei05_cn.asp`、`.utf8.html`；`txt/declei05_cn.utf8.txt` | 第 5/98/M 號法令（經第 27/2024 號法律適應化處理）的公報網頁 | 公函、報告書、建議書的印刷格式（附件二、附件三）；信函應載事項；行文語言 | https://bo.dsaj.gov.mo/bo/i/98/05/declei05_cn.asp |
-| `pdf/bo-i-98-05-dl-5-98.pdf` | 1998 年 2 月 2 日《公報》第 5 期的原始 PDF（22 頁） | 存檔用 | https://images.bo.dsaj.gov.mo//bo/i/98/05/dl-5-98.pdf |
+| `pdf/bo-i-98-05-dl-5-98.pdf` | 1998 年 2 月 2 日《公報》第 5 期的原始 PDF（22 頁） | 存檔用；附件的圖樣：第 16 頁是圖二（報告書、建議書及意見書的格式，公報第 61 頁），第 17 頁是圖三（續頁，第 62 頁） | https://images.bo.dsaj.gov.mo//bo/i/98/05/dl-5-98.pdf |
 | `pdf/cfjj-oficio-023-2024.pdf`；`txt/cfjj-oficio-023-2024.txt` | 第 023/OFI.CIR/CFJJ/2024 號公函，2024 年 8 月 22 日，法律及司法培訓中心致澳門大學校長 | 受文者框、上款、挪抬、如有垂詢、耑此順頌台祺、署名、附件 | https://e-bulletin.um.edu.mo/wp-content/uploads/2024/08/739-um-023oficircfjj2024.pdf |
 | `pdf/safp-oficio-0003-2025.pdf`；`txt/safp-oficio-0003-2025.txt` | 第 0003/SAFP-DTJ/OFC/2025 號公函，2025 年 12 月 17 日 | 事由、條列式正文、結尾、署名 | https://www.safp.gov.mo/static/2025/12/18/1e0ebff4-505d-4205-95f6-0a9f9b5eb4f3.pdf |
 | `pdf/safp-oficio-447-2026.pdf`；`txt/safp-oficio-447-2026.txt` | 第 447/SAFP-DFRTSP-DRPE/OFC/2026 號傳閱公函，2026 年 12 月 9 日 | 天頭、編號、事由、正文、結尾、署名、附件、擬稿人代號 | https://www.safp.gov.mo/static/2026/12/09/a34b4fa1-1db7-46e4-ac7b-294c4575ad24.pdf |
 | `html/safp/safp-circular-index.html`；`txt/safp-circular-index.txt` | 行政公職局「指引性傳閱公函」目錄頁 | 核對上面兩封公函的編號和日期 | https://www.safp.gov.mo/zh-hant/news/circular |
 | `pdf/safp-2001-bilingual-letter-format.pdf`；`txt/…txt` | 郭小麗《論澳門雙語公函的格式》，《行政》第十四卷（2001 年第 3 期），頁 851–872 | 1998 至 2000 年公函實例；台啟與上款；台祺頂格；署名與日期位置 | https://www.safp.gov.mo/static/2023/09/16/WCM_003135.pdf |
 | `pdf/safp-2000-textbook.pdf`；`txt/…txt` | 趙永新《試論澳門政府部門中文的應用及公文寫作教材的編撰》，《行政》第十三卷（2000 年第 3 期），頁 741–748 | 《中文公文寫作教程》的來歷；澳門公文沒有統一格式和文種的問題 | https://www.safp.gov.mo/static/2023/09/16/WCM_003102.pdf |
-| `pdf/safp-1999-chinese-docs.pdf`；`txt/…txt` | 陳滿祥《澳門中文公文芻議》，《行政》第十二卷（1999 年第 3 期），頁 889–919 | 第 5/98/M 號法令附件二、附件三的另一份文本 | https://www.safp.gov.mo/static/2023/09/16/WCM_003063.pdf |
+| `pdf/safp-1999-chinese-docs.pdf`；`txt/…txt` | 陳滿祥《澳門中文公文芻議》，《行政》第十二卷（1999 年第 3 期），頁 889–919 | 第 5/98/M 號法令附件二、附件三的另一份文本；第 26 頁（《行政》第 914 頁）載有同一幅圖二 | https://www.safp.gov.mo/static/2023/09/16/WCM_003063.pdf |
 | `html/govmo/govmo-news-1259636.html`；`txt/…txt` | 政府新聞稿《澳旅大入駐澳琴大學城開展延伸辦學 持續引入優質國際教育資源》，2026 年 8 月 17 日 | 延伸辦學、雙城校園、研究生人數等用語 | https://www.gov.mo/zh-hant/news/1259636 |
 | `html/govmo/govmo-news-1183951.html`；`txt/…txt` | 政府新聞稿《“澳門旅遊大學體驗日”現正接受報名》，2025 年 10 月 13 日 | 活動新聞稿的寫法：日期時間地點、費用全免額滿即止、查詢一句 | https://www.gov.mo/zh-hant/news/1183951 |
 | `html/utm-web/utm-news-two-campuses.html`；`txt/…txt` | 澳旅大新聞《一校兩區、跨境流動：澳旅大研究生分享大學城讀書體會》，2026 年 11 月 5 日 | 澳旅大用語；三個校區的地址 | https://www.utm.edu.mo/zh/news/ |
 | `html/utm-web/utm-news-index.html`；`txt/…txt` | 澳旅大中文新聞目錄頁 | 存檔用 | https://www.utm.edu.mo/zh/news/ |
 
-`img/` 的頁面圖由 `pdf/` 的三封信以 110 dpi 轉成：`letter-2024-023-p-1`、`-p-2`；`letter-2025-0003-p-1` 至 `-p-3`；`letter-2026-447-p-1` 至 `-p-6`。網站用的三張裁圖在上兩層的 `static/img/`。
+`img/` 的頁面圖由 `pdf/` 的三封信以 110 dpi 轉成：`letter-2024-023-p-1`、`-p-2`；`letter-2025-0003-p-1` 至 `-p-3`；`letter-2026-447-p-1` 至 `-p-6`。網站用的裁圖在上兩層的 `static/img/`：三張公函由這些頁面圖裁出；`form-report-1998-fig2.png`（法令附件三的圖二）由 `pdf/bo-i-98-05-dl-5-98.pdf` 第 16 頁的 300 dpi 圖像裁出（`pdfimages`、`sips`）。
 
 ## 已知缺陷
 
-- **1998 年《公報》原始 PDF 是圖像**，沒有文字層，所以 `txt/bo-i-98-05-dl-5-98.txt` 是空的。要引條文請用 `txt/declei05_cn.utf8.txt`。
+- **1998 年《公報》原始 PDF 是圖像**，沒有文字層，所以 `txt/bo-i-98-05-dl-5-98.txt` 是空的。要引條文請用 `txt/declei05_cn.utf8.txt`；要看附件的圖二、圖三請開 PDF 的第 16、17 頁。
 - **2026 年傳閱公函的純文字版，中文是亂碼**（PDF 的中文字型沒有標準對映）。要看中文請開 PDF 或 `img/letter-2026-447-p-*.jpg`。
 - **2025 年公函的純文字版有個別錯字**（同樣是字型對映問題），以 PDF 為準。
 - **第 5/98/M 號法令不在 17 項考試範圍內**。它只是公文格式的來源，不是考試要背的法規。

@@ -151,7 +151,29 @@
       }
       const w = document.createElement("div"); w.className = "table-wrap"; t.parentNode.insertBefore(w, t); w.appendChild(t);
     });
+    // 公文骨架和範文（```doc）：靠右、置中的部件按位置排，不靠全形空格示意
+    $$("pre > code.language-doc", tpl.content).forEach(layoutDoc);
     return tpl.innerHTML;
+  }
+
+  /* ```doc 區塊的每一行是一個排。行首四個以上全形空格＝靠右（前後都有＝置中），行中四個以上＝同一行左右各一件，
+     行尾的「　← 說明」是灰字。原文的空格原樣留在 DOM 裡（複製出來跟原檔一樣），只是不參與排版（style.css 的 .doc-*）。 */
+  function layoutDoc(code) {
+    const LEAD = /^\u3000{4,}/, TRAIL = /\u3000{4,}$/, BOTH = /^(.*?)\u3000{4,}(\S.*)$/;
+    const sp = (cls, text) => `<span class="${cls}">${esc(text)}</span>`;
+    code.innerHTML = code.textContent.replace(/\n+$/, "").split("\n").map((line) => {
+      const note = line.match(/\u3000(←[^←]*)$/);
+      const body = note ? line.slice(0, note.index) : line;
+      const tail = note ? sp("doc-n", note[0]) : "";
+      if (!body) return '<span class="doc-bl"></span>';
+      const lead = (body.match(LEAD) || [""])[0].length;
+      const rest = body.slice(lead), trail = (rest.match(TRAIL) || [""])[0].length;
+      if (lead && trail && rest.length > trail) return `<span class="doc-row doc-c">${sp("doc-sp", body.slice(0, lead))}${sp("doc-ct", rest.slice(0, -trail))}${sp("doc-sp", rest.slice(-trail))}${tail}</span>`;
+      if (lead) return `<span class="doc-row doc-r">${sp("doc-sp", body.slice(0, lead))}${sp("doc-rt", rest)}${tail}</span>`;
+      const both = body.match(BOTH);
+      if (both) return `<span class="doc-row doc-lr">${sp("doc-lt", both[1])}${sp("doc-gap", body.slice(both[1].length, body.length - both[2].length))}${sp("doc-rt", both[2])}${tail}</span>`;
+      return note ? `<span class="doc-row doc-l">${sp("doc-lt", body)}${tail}</span>` : `<span class="doc-p">${esc(body)}</span>`;
+    }).join("");
   }
 
   /* ───── 詞庫：浮動解釋 ───── */
@@ -170,7 +192,7 @@
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode: (node) => {
         const p = node.parentElement;
-        if (!p || GL_SKIP.has(p.tagName) || p.closest(".no-gl")) return NodeFilter.FILTER_REJECT;
+        if (!p || GL_SKIP.has(p.tagName) || p.closest("pre, code, .no-gl")) return NodeFilter.FILTER_REJECT;   // 區塊裡的文字包了 span 之後（layoutDoc），也要跳過
         return node.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       }
     });

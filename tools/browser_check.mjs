@@ -25,7 +25,11 @@ const S = [
   { name: "home", url: "/#home", ready: "#exam-date", expect: { tiles: 6 }, probe: "tiles: q('.tile strong').length" },
   { name: "docs", url: "/#docs", ready: ".doc-card", expect: { cards: 22 }, probe: "cards: q('.doc-card').length" },
   { name: "doc-staff", url: "/#doc/utm-staff", ready: "#doc-body table", expect: { mapRows: 122 }, probe: "mapRows: q('#doc-body table tbody tr').length, readBtn: cs('#read-btn')" },
-  { name: "doc-writing", url: "/#doc/writing-formats", ready: "#doc-body img", wait: 1500, expect: { imgsOk: 3 }, probe: "imgs: imgs('#doc-body img'), imgsOk: imgs('#doc-body img').filter((x) => x === 'ok').length" },
+  // 公文骨架（```doc 區塊）：編號在事由同一行的右邊（法令附件三圖二），靠右、置中的部件按位置排，原文的全形空格仍在；官方表格的圖樣載入
+  { name: "doc-writing", url: "/#doc/writing-formats", ready: "#doc-body img", wait: 1500, expect: { imgsOk: 4, rows: 27, lr: "編號：XXX/XXX/2026", centre: "建議書", kept: true, noOld: true },
+    probe: "imgs: imgs('#doc-body img'), imgsOk: imgs('#doc-body img').filter((x) => x === 'ok').length, rows: q('#doc-body .language-doc > .doc-row').length, lr: (document.querySelector('#doc-body .language-doc .doc-lr .doc-rt') || {}).textContent, centre: (document.querySelector('#doc-body .language-doc .doc-ct') || {}).textContent, kept: q('#doc-body .language-doc .doc-lr').every((r) => /[\\u3000]{4,}/.test(r.textContent)), noOld: !/編號在右上|與版頭同一區/.test(t('#doc-body'))" },
+  { name: "doc-models", url: "/#doc/writing-models", ready: "#doc-body .language-doc .doc-lr", wait: 1200, expect: { blocks: 4, lr: 2, right: "編號：XXX/XXX/2026", rightFirst: "事由：關於在橫琴校區設置考試試場的建議" },
+    probe: "blocks: q('#doc-body .language-doc').length, lr: q('#doc-body .language-doc .doc-lr').length, right: (document.querySelector('#doc-body .language-doc .doc-lr .doc-rt') || {}).textContent, rightFirst: (document.querySelector('#doc-body .language-doc .doc-lr .doc-lt') || {}).textContent" },
   { name: "doc-exam-card", url: "/#doc/exam-card", ready: "#doc-body table", probe: "h1: t('.doc-head h1')" },
   { name: "doc-cross", url: "/#doc/cross", ready: "#doc-body" },
   { name: "plan", url: "/#plan", ready: ".day[data-d='1']", expect: { days: 38, tplPrint: "none" }, probe: "days: q('.day').length, tpl: cs('details.tpl'), tplPrint: cs('.print-only')" },
@@ -73,7 +77,7 @@ const S = [
   { name: "mobile-map", url: "/#doc/utm-staff?day=6&r=45-60,183-192,220-225", ...PHONE, ready: "#doc-body table.tbl-map", expect: { thead: "none", hlRows: 4, winW: 390, docW: 390 }, probe: "thead: cs('#doc-body table.tbl-map thead'), hlRows: q('.hl-row').length, " + PHONE.overflow },
   { name: "bad-law", url: "/#law/nope-zzz", ready: "#view", wait: 1500, errOk: "沒有這部法例 HTTP 404", probe: "err: ((document.querySelector('#view .error') || {}).textContent || '').slice(0, 30)" },
 ];
-for (const [name, url, ready] of [["home", "/#home", "#exam-date"], ["plan", "/#plan", ".day[data-d='1']"], ["laws", "/#laws", ".law-row"], ["law", "/#law/utm-staff", "#law-main .law-art"], ["cards", "/#cards", "#card-list .card"], ["drill", "/#drill", "#drill-start"], ["glossary", "/#glossary", "#es-check"], ["docs", "/#docs", ".doc-card"], ["doc-writing", "/#doc/writing-formats", "#doc-body img"]]) {
+for (const [name, url, ready] of [["home", "/#home", "#exam-date"], ["plan", "/#plan", ".day[data-d='1']"], ["laws", "/#laws", ".law-row"], ["law", "/#law/utm-staff", "#law-main .law-art"], ["cards", "/#cards", "#card-list .card"], ["drill", "/#drill", "#drill-start"], ["glossary", "/#glossary", "#es-check"], ["docs", "/#docs", ".doc-card"], ["doc-writing", "/#doc/writing-formats", "#doc-body img"], ["doc-models", "/#doc/writing-models", "#doc-body .language-doc .doc-lr"]]) {
   S.push({ name: "m-" + name, url, ...PHONE, ready, wait: 1200, expect: { winW: 390, docW: 390 }, probe: PHONE.overflow });
 }
 

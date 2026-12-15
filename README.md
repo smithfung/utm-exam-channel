@@ -45,7 +45,7 @@ UTM_STUDY_PORT=8800 ./start.sh    # 換端口
 | 分頁 | 網址 | 內容 |
 |---|---|---|
 | 總覽 | `#home` | 考試日期倒數、今天的任務、進度、開卷規則、考試範圍、資料來源 |
-| 課程 | `#docs`、`#doc/<id>` | 速查地圖 9 篇、公文寫作 3 篇（Markdown），詞語有浮動白話解釋；可標記已讀、寫筆記。從路徑表點進來會高亮當日的條號範圍（見下） |
+| 課程 | `#docs`、`#doc/<id>` | 速查地圖 9 篇、公文寫作 3 篇（Markdown），詞語有浮動白話解釋；可標記已讀、寫筆記。從路徑表點進來會高亮當日的條號範圍（見下）。公文骨架和範文用 `doc` 圍欄區塊：靠右、置中的部件按位置排（`static/app.js` 的 `layoutDoc`），原文的全形空格只是示意 |
 | 法例 | `#laws`、`#law/<id>` | 14 部法例的公報繁體文本：閱讀、關鍵詞搜尋、跳到第 X 條；帶著當日範圍進來時，正文標出起訖（見下）；頁底是無標註列印版的匯出面板 |
 | 數字卡 | `#cards` | 700 張「題目 → 答案 → 條號」卡（14 部法例、開考通告、交會點），可按法規、狀態、關鍵詞篩選 |
 | 路徑表 | `#plan` | 三階段 38 天逐日任務，可打勾；改 D1 日期即整表重錨。任務下的法規標籤帶著當天的條號範圍連到速查地圖，虛線的「原文 ↗」直接連到法例閱讀頁 |
@@ -121,7 +121,7 @@ UTM_STUDY_PORT=8800 ./start.sh    # 換端口
 - **深色主題**印出來仍是白底深字。
 - **頁碼**：在列印對話框勾選「頁首和頁尾」。對話框會預選 A4；紙張不同時自己改。
 
-頁數參考（A4）：人員通則速查地圖 7 頁、公文格式積木 9 頁、路徑表 7 頁、總覽 4 頁、課程目錄 3 頁；數字卡全部 700 張約 75 頁。法例原文要印的話用上面的「無標註列印版」（溫習有總目錄和條文頁碼索引；考場版只有原文），不要直接印閱讀頁。
+頁數參考（A4）：人員通則速查地圖 7 頁、公文格式積木 11 頁、路徑表 7 頁、總覽 4 頁、課程目錄 3 頁；數字卡全部 700 張約 75 頁。法例原文要印的話用上面的「無標註列印版」（溫習有總目錄和條文頁碼索引；考場版只有原文），不要直接印閱讀頁。
 
 ### AI 批改設定
 
@@ -181,7 +181,7 @@ utm-exam-channel/
 | `build_static.py` | 產生靜態版（GitHub Pages 用）：`python3 -I tools/build_static.py public`。把 `static/` 和 `content/` 寫成不用伺服器的網站（`api/*.json`）；會先清空輸出目錄 |
 | `verify_offline.py` | 核對靜態版在瀏覽器裡做的全庫搜尋和公文格式檢查，結果跟 `server.py`、`tools/writing.py` 完全一致（需要 node）。改了任何一邊的規則之後要跑 |
 | `verify_plain.py` | 核對考場版（只有原文）的 PDF：字元收支、逐行對位、不得出現的字串、每部從新頁開始、圖片和頁面大小：`python3 -I tools/verify_plain.py exports/法例文本-純原文-<鍵>.pdf`（有頁碼的加 `--pages`；只含幾部法例的加 `--laws id,id`） |
-| `browser_check.mjs` | 用無頭 Chrome 把每個分頁走一遍（34 個情境：手機寬度、搜尋、格式檢查、路徑表連動等），有問題以 1 結束：`node tools/browser_check.mjs "<Chrome 的路徑>" [網址前綴]`（線上版傳 `https://smithfung.github.io/utm-exam-channel`）。開啟網址逾時會重試 3 次；Chrome 中途關掉時以 3 結束。電腦會中途睡眠的話，在命令前面加 `caffeinate -i` |
+| `browser_check.mjs` | 用無頭 Chrome 把每個分頁走一遍（36 個情境：手機寬度、搜尋、格式檢查、公文骨架的排法、路徑表連動等），有問題以 1 結束：`node tools/browser_check.mjs "<Chrome 的路徑>" [網址前綴]`（線上版傳 `https://smithfung.github.io/utm-exam-channel`）。開啟網址逾時會重試 3 次；Chrome 中途關掉時以 3 結束。電腦會中途睡眠的話，在命令前面加 `caffeinate -i` |
 | `make_official_readme.py` | 為 `exports/考場文本-官方網站版/` 產生 `說明.md`（逐項列出用哪一份、頁數、編者註數目，以及 C 每一份要印的頁）：`python3 -I tools/make_official_readme.py exports/考場文本-官方網站版 <poppler 的 bin 目錄>` |
 | `build_laws.py` | 由 `sources/` 的公報頁面產生 `content/laws.json`，列出每部法例的條數、缺的條號、編者註數；只用星號加註表示已廢止的條文記在區塊的 `fl` |
 | `book_export.py` | 列印版：PDF（Chrome）、DOCX（pandoc＋LibreOffice），兩次排頁碼並核對；`--plain` 是只有原文的考場版（單一 PDF；`--pages` 頁底加頁碼；`--out` 另存指定名字的副本） |

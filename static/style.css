@@ -226,6 +226,18 @@ table.kv { font-size: 14px; }
 .markdown code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-size: .92em; }
 .markdown pre { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; overflow-x: auto; font-size: 13.5px; line-height: 1.6; }
 .markdown pre code { background: none; padding: 0; font-size: inherit; }
+.markdown img[src*="form-report-"] { max-width: min(100%, 480px); }   /* 法令附件三圖二：直式的表格圖，不用佔滿整行 */
+/* ```doc 區塊（公文骨架、範文；app.js 的 layoutDoc）：每一行一個排，靠右、置中的部件按位置排，不靠全形空格示意 */
+.markdown pre code.language-doc { display: block; }
+.markdown pre code.language-doc > span { display: block; max-width: 100%; min-width: 0; }
+.markdown pre code.language-doc > .doc-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; }
+.markdown pre code.language-doc .doc-bl { min-height: 1.6em; }
+.markdown pre code.language-doc .doc-sp { flex: 1 1 0; overflow: hidden; white-space: nowrap; }   /* 佔位的全形空格：只撐開位置，不顯示 */
+.markdown pre code.language-doc .doc-gap { display: none; }
+.markdown pre code.language-doc .doc-lt { flex: 1 0 auto; }
+.markdown pre code.language-doc .doc-rt, .markdown pre code.language-doc .doc-n { flex: 0 1 auto; margin-left: auto; }
+.markdown pre code.language-doc .doc-ct { flex: 0 1 auto; text-align: center; }
+.markdown pre code.language-doc .doc-n { color: var(--muted); }
 .markdown img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; }
 .markdown strong { white-space: normal; }
 .markdown .nw { white-space: nowrap; }
@@ -540,6 +552,7 @@ a.law-ol-art:hover { color: var(--accent); text-decoration: none; }
   thead { display: table-header-group; }         /* 表格跨頁時每頁重複欄位名 */
   thead th { position: static; }
   tr, .day, .card, .doc-card, .law-tab, pre, blockquote, img, .gl-item { break-inside: avoid; }
+  .markdown img[src*="form-report-"] { max-width: 330px; }   /* 法令圖二在紙上印小一點，免得整張被推到下一頁、留一大片空白 */
   h1, h2, h3, h4, .hero, .stage-head, .doc-head { break-after: avoid; }   /* 標題不和下面的內容分開 */
   a { color: inherit; }
   .gl-term { border-bottom: 0; }                 /* 紙上沒有浮動解釋，不畫虛線 */
