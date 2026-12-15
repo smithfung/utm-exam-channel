@@ -63,8 +63,10 @@ const ws = new WebSocket(page.webSocketDebuggerUrl);
 await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
 let seq = 0; const pending = new Map(); const logs = []; const reqUrl = new Map();
 ws.onmessage = (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } else if (m.method === "Runtime.exceptionThrown") logs.push("EXCEPTION " + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).split("\n")[0]); else if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") logs.push("CONSOLE " + m.params.args.map((a) => a.value ?? a.description).join(" ").slice(0, 200)); else if (m.method === "Network.requestWillBeSent") reqUrl.set(m.params.requestId, m.params.request.url); else if (m.method === "Network.loadingFailed" && !m.params.canceled) logs.push("REQFAIL " + m.params.errorText + " " + (reqUrl.get(m.params.requestId) || m.params.requestId).replace(B, "")); else if (m.method === "Network.responseReceived" && m.params.response.status >= 400) logs.push("HTTP" + m.params.response.status + " " + m.params.response.url.replace(B, "")); };
-// 每次 CDP 呼叫限時 60 秒：Chrome 中途關掉時，等待的承諾不會永遠吊住
-const send = (method, params = {}) => new Promise((r) => { const id = ++seq; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); setTimeout(() => { if (pending.has(id)) { pending.delete(id); console.error("逾時：" + method); process.exit(3); } }, 60000); });
+// 每次 CDP 呼叫限時 60 秒：Chrome 中途關掉時，等待的承諾不會永遠吊住。開啟網址（Page.navigate）限時 45 秒，逾時交給 navigate() 重試。
+const send = (method, params = {}) => new Promise((r) => { const id = ++seq; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); setTimeout(() => { if (pending.has(id)) { pending.delete(id); if (method === "Page.navigate") r({ timedOut: true }); else { console.error("逾時：" + method); process.exit(3); } } }, method === "Page.navigate" ? 45000 : 60000); });
+// 網絡時斷時續時，開啟網址可能一直沒有回應：最多試 3 次，都不行就把這個情境記為失敗，繼續跑其餘的
+const navigate = async (url) => { for (let i = 0; i < 3; i++) { if (!(await send("Page.navigate", { url })).timedOut) return true; } return false; };
 const evaluate = async (expr) => { const r = await send("Runtime.evaluate", { expression: "(async () => { " + expr + " })()", returnByValue: true, awaitPromise: true }); if (r.result?.exceptionDetails) return "EXCEPTION " + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text).split("\n")[0]; return r.result?.result?.value; };
 const waitReady = async (sel) => { for (let i = 0; i < 60; i++) { if (await evaluate("return !!document.querySelector(" + JSON.stringify(sel) + ")")) break; await sleep(100); } };
 const run = async (steps) => { for (const st of steps || []) { if (typeof st === "string") await evaluate(st); else await sleep(st.wait); } };
@@ -77,7 +79,7 @@ for (const s of S) {
   await send("Page.navigate", { url: "about:blank" }); await sleep(200);
   logs.length = 0;
   await send("Network.enable");
-  await send("Page.navigate", { url: B + s.url });
+  const loaded = await navigate(B + s.url);
   await waitReady(s.ready);
   await sleep(s.wait || 700);
   const out = {};
@@ -86,6 +88,7 @@ for (const s of S) {
   if (s.probe) out.probe = await evaluate(HELPERS + SCROLL + "; return Object.assign(base(), { " + s.probe + " });");
   if (s.then) { await run(s.then); await waitReady(s.ready); await sleep(800); out.probe2 = await evaluate(HELPERS + SCROLL + "; return Object.assign(base(), { " + s.probe2 + " });"); }
   const problems = [];
+  if (!loaded) problems.push("網頁載入逾時（試了 3 次）");
   const check = (obj, expect, tag) => {
     if (typeof obj === "string") { problems.push(obj); return; }
     for (const [k, want] of Object.entries(expect || {})) if (obj[k] !== want) problems.push("%s：%s 不是 %s（得到 %s）".replace("%s", tag).replace("%s", k).replace("%s", JSON.stringify(want)).replace("%s", JSON.stringify(obj[k])));

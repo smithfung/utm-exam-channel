@@ -172,8 +172,8 @@ utm-exam-channel/
 | `build_content.py` | 由速查地圖的內容產生 `cards.json`、`plan.json`、`glossary.json`。**會覆蓋這三個檔案** |
 | `build_static.py` | 產生靜態版（GitHub Pages 用）：`python3 -I tools/build_static.py public`。把 `static/` 和 `content/` 寫成不用伺服器的網站（`api/*.json`）；會先清空輸出目錄 |
 | `verify_offline.py` | 核對靜態版在瀏覽器裡做的全庫搜尋和公文格式檢查，結果跟 `server.py`、`tools/writing.py` 完全一致（需要 node）。改了任何一邊的規則之後要跑 |
-| `browser_check.mjs` | 用無頭 Chrome 把每個分頁走一遍（含手機寬度、搜尋、格式檢查、路徑表連動），有問題以 1 結束：`node tools/browser_check.mjs "<Chrome 的路徑>" [網址前綴]`（線上版傳 `https://smithfung.github.io/utm-exam-channel`） |
-| `make_official_readme.py` | 為 `exports/考場文本-官方網站版/` 產生 `說明.md`（逐項列出用哪一份、頁數、編者註數目）：`python3 -I tools/make_official_readme.py exports/考場文本-官方網站版 <poppler 的 bin 目錄>` |
+| `browser_check.mjs` | 用無頭 Chrome 把每個分頁走一遍（34 個情境：手機寬度、搜尋、格式檢查、路徑表連動等），有問題以 1 結束：`node tools/browser_check.mjs "<Chrome 的路徑>" [網址前綴]`（線上版傳 `https://smithfung.github.io/utm-exam-channel`）。開啟網址逾時會重試 3 次；Chrome 中途關掉時以 3 結束。電腦會中途睡眠的話，在命令前面加 `caffeinate -i` |
+| `make_official_readme.py` | 為 `exports/考場文本-官方網站版/` 產生 `說明.md`（逐項列出用哪一份、頁數、編者註數目，以及 C 每一份要印的頁）：`python3 -I tools/make_official_readme.py exports/考場文本-官方網站版 <poppler 的 bin 目錄>` |
 | `build_laws.py` | 由 `sources/` 的公報頁面產生 `content/laws.json`，列出每部法例的條數、缺的條號、編者註數 |
 | `verify_cards.py` | 題卡核對：引文原樣出現在來源的指定行、條號／款／項對得上，全部過關才寫出 `cards-law.json`。`--check` 只核對 |
 | `verify_focus.py` | 路徑表的 focus 核對：跟當天任務文字對得上，條號範圍貼齊 `laws.json` 的章、節邊界，小節、重點章和 `laws` 列出的法例確實存在 |
