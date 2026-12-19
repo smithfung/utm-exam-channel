@@ -234,9 +234,8 @@
 
   /* ═══════════ 閱讀 ═══════════ */
   const REV_MARK = { R: "［廢止］", N: "［不生效］" };       // build_laws.py 記下的 fl：公報只用星號加註表示廢止的條文（跟列印版的寫法相同）
-  // 四色分夾（按帶入考場的分組）：紅＝澳旅大專屬法規，藍＝程序與採購，綠＝公職制度與評核，黃＝憲制與高等教育框架
-  const GROUPS = { red: ["utm-law", "utm-charter", "utm-staff"], blue: ["cpa", "proc-law", "proc-reg"],
-                   green: ["csstatute", "career", "eval31", "eval8"], yellow: ["constitution", "basiclaw", "helaw", "hereg"] };
+  // 四色分夾（按帶入考場的分組）：定義在 app.js 的 FOLDERS，跟定位訓練共用
+  const GROUPS = Object.fromEntries(U.FOLDERS.map((f) => [f.id, f.laws]));
   const LABEL_ONLY = /^[（(]?[一二三四五六七八九十百]+[）)]?[、．，]?$/;   // 只有款、項編號的段落：標記接在同一行
   function tableEl(b, bi) {
     const wrap = el("div", "table-wrap"), tb = el("table", "law-tab");

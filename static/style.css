@@ -16,6 +16,7 @@
   --p2: #4d7c0f;   --p2-bg: #eef6df;
   --closed: #6d28d9; --closed-bg: #f0e9fc;
   --ok: #15803d;
+  --f-red: #c62828; --f-blue: #1565c0; --f-green: #2e7d32; --f-yellow: #8a6d00;   /* 四色分夾 */
   --shadow: 0 1px 2px rgba(16, 24, 20, .06), 0 6px 18px rgba(16, 24, 20, .06);
   --radius: 12px;
   color-scheme: light;
@@ -37,6 +38,7 @@
   --p2: #a3d977;   --p2-bg: #22301a;
   --closed: #c4b5fd; --closed-bg: #2a2140;
   --ok: #6fd48f;
+  --f-red: #f87171; --f-blue: #8ab8f5; --f-green: #86d99a; --f-yellow: #f2cf4a;
   --shadow: none;
   color-scheme: dark;
 }
@@ -375,6 +377,29 @@ table.kv { font-size: 14px; }
 .drill-fix { color: var(--muted); font-size: 13.5px; }
 .btn.small { padding: 3px 9px; font-size: 13px; }
 .btn:disabled, .chip-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ═══ 定位訓練：選法規（快篩）、答案所在的位置、容易混淆的提示 ═══ */
+.drill-tip { background: var(--accent-soft); border-radius: 10px; padding: 8px 12px; margin: 0 0 14px; font-size: 13.5px; }
+.drill-pick { justify-content: center; margin: 10px 0 6px; }
+.drill-pick .chip-btn { font-size: 15px; padding: 8px 13px; }
+.drill-pick .chip-btn.f-red { border-color: var(--f-red); }
+.drill-pick .chip-btn.f-blue { border-color: var(--f-blue); }
+.drill-pick .chip-btn.f-green { border-color: var(--f-green); }
+.drill-pick .chip-btn.f-yellow { border-color: var(--f-yellow); }
+.drill-pick .chip-btn:hover:not(:disabled) { color: var(--text); border-color: var(--accent); background: var(--panel-2); }   /* 點選用的：選中表示答案，不用選中色 */
+.drill-pick .chip-btn:disabled { cursor: default; opacity: .45; }
+.drill-pick .chip-btn:disabled.is-right { opacity: 1; box-shadow: 0 0 0 2px var(--ok); border-color: var(--ok); color: var(--ok); }
+.drill-pick .chip-btn:disabled.is-wrong { opacity: 1; box-shadow: 0 0 0 2px var(--p0); border-color: var(--p0); color: var(--p0); text-decoration: line-through; }
+.drill-a .drill-place { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0 10px; }   /* 分夾 › 法規 › 章 › 條 › 位置 */
+.chip-folder.f-red { color: var(--f-red); border-color: var(--f-red); background: transparent; font-weight: 700; }
+.chip-folder.f-blue { color: var(--f-blue); border-color: var(--f-blue); background: transparent; font-weight: 700; }
+.chip-folder.f-green { color: var(--f-green); border-color: var(--f-green); background: transparent; font-weight: 700; }
+.chip-folder.f-yellow { color: var(--f-yellow); border-color: var(--f-yellow); background: transparent; font-weight: 700; }
+.chip-strong { color: var(--text); font-weight: 800; }
+.drill-pos { flex-basis: 100%; }
+.drill-a .drill-confuse { font-size: 13.5px; line-height: 1.7; background: var(--amber-soft); border-radius: 8px; padding: 6px 10px; margin: 8px 0 6px; }
+.drill-confuse a { color: var(--amber); font-weight: 700; }
+@media screen and (max-width: 720px) { .drill-pick .chip-btn { font-size: 13.5px; padding: 6px 10px; } }   /* 手機上點選用的按鈕排緊一點 */
 
 /* ═══ 公文格式挖空、練習作文 ═══ */
 .cloze-text { font-size: 19px; line-height: 2.3; white-space: pre-wrap; background: var(--panel-2); border-radius: 10px; padding: 14px 18px; margin: 6px 0 8px;

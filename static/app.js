@@ -45,6 +45,14 @@
   };
   const SCOPE14 = ["constitution", "basiclaw", "cpa", "helaw", "hereg", "utm-law", "utm-charter", "utm-staff", "proc-law", "proc-reg", "csstatute", "career", "eval31", "eval8"];   // 考試範圍 14 部法例的次序
   const LAW_ORDER = SCOPE14.concat(["notice", "cross"]);
+  /* 四色分夾（帶入考場的分組）：紅＝澳旅大專屬法規，藍＝程序與採購，綠＝公職制度與評核，黃＝憲制與高等教育框架。法例庫的匯出面板和定位訓練共用 */
+  const FOLDERS = [
+    { id: "red", name: "紅夾", mark: "🔴", laws: ["utm-law", "utm-charter", "utm-staff"] },
+    { id: "blue", name: "藍夾", mark: "🔵", laws: ["cpa", "proc-law", "proc-reg"] },
+    { id: "green", name: "綠夾", mark: "🟢", laws: ["csstatute", "career", "eval31", "eval8"] },
+    { id: "yellow", name: "黃夾", mark: "🟡", laws: ["constitution", "basiclaw", "helaw", "hereg"] }
+  ];
+  const folderOf = (id) => FOLDERS.find((f) => f.laws.includes(id)) || null;
   const lawTitle = (id) => (LAW[id] ? LAW[id].title : id);
   const lawHref = (id) => (LAW[id] && LAW[id].doc ? "#doc/" + LAW[id].doc : "#law/" + id);
   /* 題卡連到法例庫時直接跳到那一條：ref 裡最後一個數字就是條號（可帶 -A 這類附加條字母） */
@@ -923,7 +931,7 @@
 
   /* 給 drill.js、laws.js、writing.js 用的共用介面（它們在這個檔案之後載入，把分頁登記到 UTM.routes） */
   const UTM = window.UTM = {
-    $, $$, esc, escapeRe, shuffle, clamp, LS, K, LAW, LAW_ORDER, SCOPE14, lawTitle, lawHref, state, view,
+    $, $$, esc, escapeRe, shuffle, clamp, LS, K, LAW, LAW_ORDER, SCOPE14, FOLDERS, folderOf, lawTitle, lawHref, state, view,
     static: STATIC, getJson, postJson, toast, setTitle, chip, lawChip, badgeLevel, renderMarkdown, parseHash, hashQuery: () => parseHash().query, planDay, planDocHref, parseRanges, fmtRanges,
     routes: {}, hooks: { glossary: [] }, cleanup: []
   };

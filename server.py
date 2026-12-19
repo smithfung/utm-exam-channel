@@ -54,7 +54,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
-__version__ = "2026.12.15.2"
+__version__ = "2026.12.19.1"
 
 ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
@@ -555,6 +555,7 @@ def main():
 
     LAN = args.lan
     ThreadingHTTPServer.allow_reuse_address = True
+    ThreadingHTTPServer.request_queue_size = 128       # 等候連線的佇列：預設只有 5，頁面一次載入十多個檔案時，多出來的連線會被重設（瀏覽器顯示 ERR_CONNECTION_RESET）
     httpd = ThreadingHTTPServer(("0.0.0.0" if LAN else HOST, args.port), Handler)
     url = f"http://{HOST}:{args.port}/"
     print(f"UTM 備考頻道 v{__version__} → {url}" + ("（本機；Ctrl+C 停止）" if not LAN else "（本機）"), flush=True)
