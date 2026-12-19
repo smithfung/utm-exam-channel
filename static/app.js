@@ -539,10 +539,13 @@
     return `<a class="chip chip-link" href="${esc(planDocHref(day, id))}" title="${esc(f ? "速查地圖：帶著這一天的條號範圍進去" : "速查地圖：進去後可一鍵返回這一天")}">${esc(doc.title)}</a>` +
       (law ? `<a class="chip chip-link chip-text" href="${esc(law)}" title="法例原文：捲到這一天範圍的第一條，正文裡標出起訖">原文 ↗</a>` : "");
   }
-  /* 路徑表某一天下面的全部標籤。laws＝沒有速查地圖的法規（plan.json 的 laws 欄），只有「原文」標籤 */
+  /* 這一天有沒有法例條號可以練定位（範圍的算法在 static/drill.js 的 dayScope）：有 focus、有 laws、練整個考試範圍，或 docs 裡有法例的速查地圖 */
+  const dayHasLaw = (day) => !!(day.scope === "all" || (day.focus && Object.keys(day.focus).length) || (day.laws || []).length || (day.docs || []).some((id) => lawOfDoc(id)));
+  /* 路徑表某一天下面的全部標籤。laws＝沒有速查地圖的法規（plan.json 的 laws 欄），只有「原文」標籤；有法例範圍的再加一個「定位練習」 */
   function dayLinks(day) {
     return (day.docs || []).map((id) => docLinks(day, id)).join("") +
-      (day.laws || []).filter((id) => LAW[id]).map((id) => `<a class="chip chip-link chip-text" href="#law/${esc(id)}?day=${day.d}" title="法例原文：這一部沒有速查地圖">${esc(LAW[id].title)} 原文 ↗</a>`).join("");
+      (day.laws || []).filter((id) => LAW[id]).map((id) => `<a class="chip chip-link chip-text" href="#law/${esc(id)}?day=${day.d}" title="法例原文：這一部沒有速查地圖">${esc(LAW[id].title)} 原文 ↗</a>`).join("") +
+      (dayHasLaw(day) ? `<a class="chip chip-link chip-text" href="#drill?days=${day.d}" title="定位訓練：只抽這一天條號範圍裡的題；進去之後還可以再多選幾天">定位練習 ↗</a>` : "");
   }
   function lawRangeHref(docId, day, f, extra) {                       // 速查地圖 → 法例原文：帶著同一天的條號範圍過去
     const lawId = lawOfDoc(docId);

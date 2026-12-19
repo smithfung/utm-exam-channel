@@ -300,15 +300,33 @@
      "docs": [
       "cross",
       "utm-staff"
+     ],
+     "laws": [
+      "csstatute",
+      "career",
+      "eval31",
+      "eval8"
      ]
     },
     {
      "d": 18,
-     "task": "基本法（中央與澳門特別行政區的關係、居民的基本權利和義務、政治體制）；第一階段驗收",
+     "task": "基本法第 2、3、4 章（中央和澳門特別行政區的關係、居民的基本權利和義務、政治體制）；第一階段驗收",
      "output": "P0 六部的目錄默寫；數字卡第一輪的正確率",
      "docs": [
       "cross"
-     ]
+     ],
+     "laws": [
+      "basiclaw"
+     ],
+     "focus": {
+      "basiclaw": {
+       "chapters": [
+        2,
+        3,
+        4
+       ]
+      }
+     }
     }
    ]
   },
@@ -341,6 +359,10 @@
      "docs": [
       "writing-formats",
       "writing-models"
+     ],
+     "laws": [
+      "constitution",
+      "basiclaw"
      ]
     },
     {
@@ -385,6 +407,9 @@
       "cross",
       "utm-staff",
       "cpa"
+     ],
+     "laws": [
+      "csstatute"
      ]
     },
     {
@@ -451,7 +476,8 @@
      "d": 32,
      "task": "數字背誦第 1 輪：全部數字卡，錯的標為「不熟」",
      "output": "正確率；不熟清單",
-     "docs": []
+     "docs": [],
+     "scope": "all"
     },
     {
      "d": 33,
@@ -459,7 +485,8 @@
      "output": "分數；錯題清單",
      "docs": [
       "cross"
-     ]
+     ],
+     "scope": "all"
     },
     {
      "d": 34,
@@ -467,7 +494,8 @@
      "output": "錯題重做全對；第 2 輪正確率",
      "docs": [
       "cross"
-     ]
+     ],
+     "scope": "all"
     },
     {
      "d": 35,
@@ -475,7 +503,8 @@
      "output": "分數；錯題清單",
      "docs": [
       "cross"
-     ]
+     ],
+     "scope": "all"
     },
     {
      "d": 36,
@@ -491,7 +520,8 @@
      "output": "分數；仍錯的題目",
      "docs": [
       "cross"
-     ]
+     ],
+     "scope": "all"
     },
     {
      "d": 38,

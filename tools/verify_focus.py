@@ -3,7 +3,8 @@
 """verify_focus.py — 核對路徑表每天的 focus（從路徑表點進速查地圖時要高亮的當日範圍）。
 
 核對三件事：
-1. focus 跟當天 task 的文字對得上：條號範圍、重點章、小節名都要出現在任務文字裡；focus 指的課程要在當天的 docs 裡。
+1. focus 跟當天 task 的文字對得上：條號範圍、重點章、小節名都要出現在任務文字裡；focus 指的課程要在當天的 docs 裡
+   （或是 laws 裡沒有速查地圖的法規）；scope 只可以是 all（整個考試範圍）。
 2. 條號範圍跟 laws.json（公報頁面轉出的編章結構）對得上：範圍裡沒有缺的條號；起點是某一章或某一節的第一條，
    終點是某一章或某一節的最後一條。
 3. sec（小節）是那篇速查地圖裡確實有的標題；chapters（重點章）是那部法例裡確實有的章。
@@ -42,6 +43,10 @@ def main():
     bad, total = [], 0
     for stage in plan["stages"]:
         for day in stage["days"]:
+            if day.get("scope") not in (None, "all"):                  # scope＝"all"：這一天練整個考試範圍（定位訓練抽題用）
+                bad.append("D%d：scope 只可以是 all，現在是 %s" % (day["d"], day["scope"]))
+            elif day.get("scope") == "all" and (day.get("focus") or day.get("laws")):
+                bad.append("D%d：已經是整個考試範圍，還寫了 focus 或 laws" % day["d"])
             for law in day.get("laws", []):                             # laws＝沒有速查地圖、直接連到法例原文的法規
                 total += 1
                 if law not in laws:
@@ -51,8 +56,9 @@ def main():
             for doc, f in (day.get("focus") or {}).items():
                 total += 1
                 tag = "D%d %s" % (day["d"], doc)
-                if doc not in day["docs"]:
-                    bad.append("%s：focus 指向的課程不在當天的 docs 裡" % tag)
+                # focus 指向當天的速查地圖（docs），或是 laws 裡沒有速查地圖的法規（只有定位訓練用它換算條號範圍）
+                if doc not in day["docs"] and doc not in day.get("laws", []):
+                    bad.append("%s：focus 指向的課程不在當天的 docs 或 laws 裡" % tag)
                 law = laws.get(doc)
                 for lo, hi in f.get("ranges", []):
                     if ("%d–%d" % (lo, hi)) not in day["task"]:

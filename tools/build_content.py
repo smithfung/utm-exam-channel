@@ -472,8 +472,8 @@ PLAN = {
                 {"d": 14, "task": "公共採購法施行細則（9 章 69 條）；採購天數總表", "output": "天數總表默寫；委員會組成；封套與開標流程", "docs": ["proc-reg", "proc-law"], "focus": {"proc-reg": {"sec": "天數總表"}}},
                 {"d": 15, "task": "第 4/2024 號法律（18 條）、章程（56 條）、第 237/2025 號行政長官批示", "output": "四個機關的組成、職權、運作表；誰核准誰建議表；說出第 237/2025 號批示做了甚麼（核准設立一個獨立學術單位）", "docs": ["utm-law", "utm-charter"]},
                 {"d": 16, "task": "高等教育制度（第 10/2017 號法律）、高等教育規章（第 18/2018 號行政法規）通讀", "output": "兩部法規的章目錄；院校自主權與學位課程審批的筆記（這兩部沒有速查地圖，讀「法例」分頁的原文）", "docs": [], "laws": ["helaw", "hereg"]},
-                {"d": 17, "task": "澳門公共行政工作人員通則、公務人員職程制度、評核兩法", "output": "與大學人員通則的對照筆記：同一名詞在兩套制度裡的異同", "docs": ["cross", "utm-staff"]},
-                {"d": 18, "task": "基本法（中央與澳門特別行政區的關係、居民的基本權利和義務、政治體制）；第一階段驗收", "output": "P0 六部的目錄默寫；數字卡第一輪的正確率", "docs": ["cross"]}
+                {"d": 17, "task": "澳門公共行政工作人員通則、公務人員職程制度、評核兩法", "output": "與大學人員通則的對照筆記：同一名詞在兩套制度裡的異同", "docs": ["cross", "utm-staff"], "laws": ["csstatute", "career", "eval31", "eval8"]},
+                {"d": 18, "task": "基本法第 2、3、4 章（中央和澳門特別行政區的關係、居民的基本權利和義務、政治體制）；第一階段驗收", "output": "P0 六部的目錄默寫；數字卡第一輪的正確率", "docs": ["cross"], "laws": ["basiclaw"], "focus": {"basiclaw": {"chapters": [2, 3, 4]}}},   # focus 也可以指向 laws 裡沒有速查地圖的法規：定位訓練據此換算成條號範圍
             ]
         },
         {
@@ -490,13 +490,13 @@ PLAN = {
             ],
             "days": [
                 {"d": 19, "task": "公函：格式、稱謂與敬語、常用結尾用語；寫回覆查詢、通知面試、轉達上級指示三封", "output": "3 封公函，每封 25 分鐘內成稿", "docs": ["writing-formats", "writing-sentences"]},
-                {"d": 20, "task": "憲法及基本法複習；建議書、報告書的結構", "output": "建議書 1 篇、報告書 1 篇", "docs": ["writing-formats", "writing-models"]},
+                {"d": 20, "task": "憲法及基本法複習；建議書、報告書的結構", "output": "建議書 1 篇、報告書 1 篇", "docs": ["writing-formats", "writing-models"], "laws": ["constitution", "basiclaw"]},
                 {"d": 21, "task": "宣傳文案（活動宣傳、服務推廣）；本週 4 篇公文限時重寫", "output": "文案 2 篇；4 篇公文的限時版", "docs": ["writing-formats", "writing-sentences", "writing-models"]},
                 {"d": 22, "task": "Excel：VLOOKUP、SUMIF、COUNTIF、IF（含巢狀 IF）", "output": "函數題 10 題對 8", "docs": []},
                 {"d": 23, "task": "Excel：絕對參照、篩選、排序、樞紐分析表；Word：樣式、多層標題、目錄、頁碼、頁首頁尾、表格", "output": "樞紐分析表 1 個；Word 長文件 1 份", "docs": []},
                 {"d": 24, "task": "公眾接待與投訴處理流程；英語書信（查詢、回覆、投訴回覆）", "output": "接待流程 1 頁；英語書信 2 封，每封 20 分鐘內", "docs": []},
                 {"d": 25, "task": "英語閱讀摘要與翻譯（中譯英、英譯中各一段）", "output": "摘要 1 篇；翻譯 2 段", "docs": []},
-                {"d": 26, "task": "易混淆（一）：大學人員通則與公職通則；申訴制度（聲明異議、上訴、必要訴願）", "output": "自己重畫一次易混淆表；《易混淆與交會點》的數字卡", "docs": ["cross", "utm-staff", "cpa"]},
+                {"d": 26, "task": "易混淆（一）：大學人員通則與公職通則；申訴制度（聲明異議、上訴、必要訴願）", "output": "自己重畫一次易混淆表；《易混淆與交會點》的數字卡", "docs": ["cross", "utm-staff", "cpa"], "laws": ["csstatute"]},
                 {"d": 27, "task": "易混淆（二）：法典的期間與多數；公文限時 3 篇", "output": "期間總表默寫；3 篇公文", "docs": ["cross", "cpa", "writing-models"]},
                 {"d": 28, "task": "閉卷全真練習 90 分鐘（公文 2 篇、英語 1 篇、軟件概念題）及複盤", "output": "分數記錄；弱項清單", "docs": ["writing-models"]}
             ]
@@ -517,12 +517,12 @@ PLAN = {
                 {"d": 29, "task": "人員通則定位訓練 30 題（網站「定位訓練」）；「今日練習」", "output": "平均耗時；最慢的 3 題", "docs": ["utm-staff"]},
                 {"d": 30, "task": "行政程序法典定位訓練 30 題；「今日練習」", "output": "平均耗時；最慢的 3 題", "docs": ["cpa"]},
                 {"d": 31, "task": "採購法、施行細則、法律制度、章程定位訓練 30 題；「今日練習」", "output": "平均耗時；最慢的 3 題", "docs": ["proc-law", "proc-reg", "utm-law", "utm-charter"]},
-                {"d": 32, "task": "數字背誦第 1 輪：全部數字卡，錯的標為「不熟」", "output": "正確率；不熟清單", "docs": []},
-                {"d": 33, "task": "模擬考①：120 分鐘開卷（用乾淨的考場文本）及訂正", "output": "分數；錯題清單", "docs": ["cross"]},
-                {"d": 34, "task": "錯題回爐；數字第 2 輪；定位 30 題", "output": "錯題重做全對；第 2 輪正確率", "docs": ["cross"]},
-                {"d": 35, "task": "模擬考②及訂正", "output": "分數；錯題清單", "docs": ["cross"]},
+                {"d": 32, "task": "數字背誦第 1 輪：全部數字卡，錯的標為「不熟」", "output": "正確率；不熟清單", "docs": [], "scope": "all"},
+                {"d": 33, "task": "模擬考①：120 分鐘開卷（用乾淨的考場文本）及訂正", "output": "分數；錯題清單", "docs": ["cross"], "scope": "all"},
+                {"d": 34, "task": "錯題回爐；數字第 2 輪；定位 30 題", "output": "錯題重做全對；第 2 輪正確率", "docs": ["cross"], "scope": "all"},
+                {"d": 35, "task": "模擬考②及訂正", "output": "分數；錯題清單", "docs": ["cross"], "scope": "all"},   # scope＝"all"：這一天練的是整個考試範圍（定位訓練據此抽題）
                 {"d": 36, "task": "數字第 3 輪；閉卷限時（公文 1 篇、英語 1 篇）", "output": "第 3 輪正確率；2 篇限時成稿", "docs": ["writing-models"]},
-                {"d": 37, "task": "模擬考③及訂正", "output": "分數；仍錯的題目", "docs": ["cross"]},
+                {"d": 37, "task": "模擬考③及訂正", "output": "分數；仍錯的題目", "docs": ["cross"], "scope": "all"},
                 {"d": 38, "task": "只背仍錯的數字；核對考場用的紙本法例文本", "output": "一套乾淨、無任何標註或標籤貼的考場文本；考前清單", "docs": ["exam-card"]}
             ]
         }
@@ -687,8 +687,12 @@ def check_focus():
     """路徑表每天的 focus（從路徑表點進速查地圖時要高亮的範圍）必須跟 task 的文字對得上。"""
     for stage in PLAN["stages"]:
         for day in stage["days"]:
+            assert day.get("scope") in (None, "all"), "D%d 的 scope 只可以是 all：%s" % (day["d"], day.get("scope"))
+            if day.get("scope") == "all":
+                assert not day.get("focus") and not day.get("laws"), "D%d 已經是整個考試範圍，不要再寫 focus 或 laws" % day["d"]
             for doc, f in (day.get("focus") or {}).items():
-                assert doc in day["docs"], "D%d 的 focus 指向不在 docs 裡的 %s" % (day["d"], doc)
+                # focus 指向當天的速查地圖（docs），或是 laws 裡沒有速查地圖的法規（只有定位訓練用它換算條號範圍）
+                assert doc in day["docs"] or doc in day.get("laws", []), "D%d 的 focus 指向不在 docs 或 laws 裡的 %s" % (day["d"], doc)
                 for a, b in f.get("ranges", []):
                     assert ("%d–%d" % (a, b)) in day["task"], "D%d 的第 %d–%d 條不在任務文字裡" % (day["d"], a, b)
                 if f.get("chapters"):

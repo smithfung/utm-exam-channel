@@ -16,6 +16,8 @@ if (!chrome) { console.error("用法：node tools/browser_check.mjs <Chrome 的�
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SCROLL = "for (let i = 0; i < 40; i++) { const y = window.scrollY; await new Promise((r) => setTimeout(r, 120)); if (y === window.scrollY) break; }";
 const HELPERS = `const q = (s) => Array.from(document.querySelectorAll(s)); const t = (s) => (document.querySelector(s) || {}).textContent || ""; const cs = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).display : null; };
+const picked = () => q('#view .chip-btn.is-on[data-day]').map((b) => b.getAttribute('data-day')).join(',');          // 定位訓練選了哪些天
+const lawCount = (name) => Number(((q('#drill-laws .chip-btn').find((b) => b.textContent.startsWith(name)) || { textContent: "" }).textContent.match(/(\\d+)$/) || [])[1]);   // 定位訓練某部法規的題數
 const imgs = (s) => q(s).map((i) => (i.complete && i.naturalWidth > 0 ? "ok" : "bad:" + i.getAttribute("src")));
 const base = () => ({ hash: location.hash.replace(/^#\\/?/, "#"), err: (document.querySelector("#view .error") || {}).textContent || null, static: !!(window.UTM && window.UTM.static) });`;
 const TYPE_CHECK = `(() => { const x = document.querySelector("#es-text"); x.value = "建議書\\n事由：關於採購文具的建議\\n受文者：行政及財政輔助處處長　閣下\\n\\n財政負擔：由部門費用支付。\\n\\n敬請　閣下批示。\\n\\n申請人　陳大文\\n謹上\\n二零二六年十二月十四日\\n編號：006/UTM-ADJ/2026"; x.dispatchEvent(new Event("input")); document.querySelector("#es-check").click(); })()`;
@@ -32,7 +34,7 @@ const S = [
     probe: "blocks: q('#doc-body .language-doc').length, lr: q('#doc-body .language-doc .doc-lr').length, right: (document.querySelector('#doc-body .language-doc .doc-lr .doc-rt') || {}).textContent, rightFirst: (document.querySelector('#doc-body .language-doc .doc-lr .doc-lt') || {}).textContent" },
   { name: "doc-exam-card", url: "/#doc/exam-card", ready: "#doc-body table", probe: "h1: t('.doc-head h1')" },
   { name: "doc-cross", url: "/#doc/cross", ready: "#doc-body" },
-  { name: "plan", url: "/#plan", ready: ".day[data-d='1']", expect: { days: 38, tplPrint: "none" }, probe: "days: q('.day').length, tpl: cs('details.tpl'), tplPrint: cs('.print-only')" },
+  { name: "plan", url: "/#plan", ready: ".day[data-d='1']", expect: { days: 38, tplPrint: "none", drillLinks: 29 }, probe: "days: q('.day').length, tpl: cs('details.tpl'), tplPrint: cs('.print-only'), drillLinks: q('.day-links a[href^=\"#drill?days=\"]').length" },
   { name: "cards", url: "/#cards", ready: "#card-list .card", expect: { cards: 700 }, probe: "cards: q('.card').length" },
   { name: "laws", url: "/#laws", ready: ".law-row", expect: { rows: 28 }, probe: "rows: q('.law-row').length, note: ((document.querySelector('#export-panel .exp-note') || {}).textContent || '').slice(0, 12), go: document.querySelector('#exp-go').disabled" },
   { name: "laws-search", url: "/#laws", ready: ".law-row", steps: ["(() => { const i = document.querySelector('#lib-q'); i.value = '輪值津貼'; document.querySelector('#lib-go').click(); })()"], wait: 2500, expect: { hits: 6 }, probe: "hits: q('#lib-hits a.hit').length" },
@@ -70,6 +72,26 @@ const S = [
   { name: "law-search-all", url: "/#law/utm-staff", ready: "#law-main .law-art", steps: ["(() => { document.querySelector('#law-all').checked = true; const i = document.querySelector('#law-q'); i.value = '豁免'; document.querySelector('#law-search').click(); })()"], wait: 3500, expect: { hits: 21 }, probe: "hits: q('#law-hits a.hit').length" },
   { name: "law-jump", url: "/#law/cpa?a=79", ready: "#law-main .law-art", steps: ["(() => { const i = document.querySelector('#law-jump'); i.value = '79-E'; document.querySelector('#law-jump-go').click(); })()"], wait: 1200, probe: "target: (document.querySelector('#law-main .is-target') || {}).textContent.slice(0, 30)" },
   { name: "drill", url: "/#drill", ready: "#drill-start", steps: ["document.querySelector('#drill-start').click()"], wait: 1500, probe: "timer: t('.drill-timer')" },
+  // 定位訓練按路徑表的天數抽題：從路徑表的「定位練習」帶 ?days=3 進來 → 只選了 D3（人員通則第 72–98 條，20 題）→ 開始 → 翻開答案：條號在範圍內，並有連回路徑表 D3 的標籤
+  { name: "drill-days", url: "/#drill?days=3", ready: "#drill-start", wait: 1200, expect: { picked: "3", total: 20, scope: true, staff: 20, cpa: 0, url: "#drill" },
+    probe: "picked: picked(), total: Number((t('#drill-scope').match(/符合的題卡\\s*(\\d+)/) || [])[1]), scope: /D3/.test(t('#drill-scope')) && /人員通則 第 72–98 條/.test(t('#drill-scope')), staff: lawCount('人員通則'), cpa: lawCount('行政程序法典'), url: location.hash",
+    then: ["document.querySelector('#drill-start').click()", { wait: 700 }, "document.querySelector('#drill-reveal').click()", { wait: 300 }],
+    expect2: { inScope: true, link: true, chip: "D3" },
+    probe2: "inScope: (() => { const U = window.UTM, c = U.state.cards.find((x) => x.q === t('.drill-q')); return !!c && U.drill.inScope(U.drill.dayScope(3), c); })(), link: !!document.querySelector('.drill-src a[href=\"#plan?d=3\"]'), chip: (document.querySelector('.hero .chip-law') || {}).textContent || ''" },
+  // 多選：D1＋D2（33＋6 題）→ 按第二階段的「全選」再加入 D20、D26、D27（其餘是公文、軟件、英語，沒有法例範圍）
+  { name: "drill-days-multi", url: "/#drill", ready: "#drill-start", wait: 1000,
+    steps: ["document.querySelector('#drill-day-quick [data-days=\"\"]').click()", { wait: 400 }, "document.querySelector('#drill-days-s1 [data-day=\"1\"]').click()", { wait: 400 }, "document.querySelector('#drill-days-s1 [data-day=\"2\"]').click()", { wait: 400 }],
+    expect: { picked: "1,2", total: 39, scope: "D1–D2" }, probe: "picked: picked(), total: Number((t('#drill-scope').match(/符合的題卡\\s*(\\d+)/) || [])[1]), scope: (t('#drill-scope').match(/D[\\d、–D]+/) || [''])[0]",
+    then: ["document.querySelector('[data-stage=\"s2\"]').click()", { wait: 400 }],
+    expect2: { picked: "1,2,20,26,27" }, probe2: "picked: picked(), s2: q('#drill-days-s2 .chip-btn:disabled').map((b) => b.getAttribute('data-day')).join(',')" },
+  // 依條號由小到大：D3 的前三題是第 72、72、73 條（隨機抽就不保證順序）
+  { name: "drill-order", url: "/#drill?days=3", ready: "#drill-start", wait: 1200,
+    steps: ["window.__arts = []; document.querySelector('#drill-order [data-order=\"art\"]').click()", { wait: 500 }, "document.querySelector('#drill-start').click()", { wait: 700 }].concat([0, 1, 2].flatMap((i) => [
+      "(() => { const U = window.UTM, c = U.state.cards.find((x) => x.q === document.querySelector('.drill-q').textContent); window.__arts.push(U.drill.refArts(c.ref)[0]); document.querySelector('#drill-reveal').click(); })()", { wait: 300 }].concat(i < 2 ? ["document.querySelector('#drill-next').click()", { wait: 500 }] : []))),
+    expect: { arts: "72,72,73", total: "20" }, probe: "arts: window.__arts.join(','), total: (t('.hero').match(/／(\\d+) 題/) || [])[1]" },
+  // 只指定重點章的日子（D13 公共採購法第 3、4、6 章）：等到法例的編章結構載入之後，換算成第 18–93、98–120 條，55 題
+  { name: "drill-chapter", url: "/#drill?days=13", ready: "#drill-days-s1 [data-day=\"13\"]", wait: 2500, expect: { chip: "D13 55", total: 55, scope: true, laws: 14 },
+    probe: "chip: (q('#drill-days-s1 [data-day=\"13\"]')[0] || {}).textContent, total: Number((t('#drill-scope').match(/符合的題卡\\s*(\\d+)/) || [])[1]), scope: /公共採購法 第 3、4、6 章（第 18–93、98–120 條）/.test(t('#drill-scope')), laws: (window.UTM.state.laws || []).length" },
   { name: "glossary-check", url: "/#glossary", ready: "#es-check", steps: ["(() => { const k = document.querySelector('#es-kind'); k.value = 'advice'; k.dispatchEvent(new Event('change')); })()", { wait: 300 }, TYPE_CHECK, { wait: 1500 }], expect: { score: "100／100" }, probe: "score: t('#es-out').replace(/\\s+/g, ' ').slice(0, 7), aiDisabled: document.querySelector('#es-grade').disabled" },
   { name: "cloze", url: "/#glossary", ready: "#cz-start", steps: ["document.querySelector('#cz-start').click()"], wait: 2500, expect: { quiz: 1 }, probe: "quiz: Math.min(q('#cz-opts button').length + (document.querySelector('#cz-ok') ? 1 : 0), 1)" },   // 選擇題有 4 個選項，填充題有「確定」按鈕
   { name: "flow-d3", url: "/#plan", ready: ".day[data-d='3']", steps: ["document.querySelector(\".day[data-d='3'] .day-links a\").click()", { wait: 1800 }], expect: { hlRows: 1 }, probe: "bar: t('.range-bar .range-text').replace(/\\s+/g, ' ').slice(0, 20), hlRows: q('.hl-row').length",

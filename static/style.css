@@ -333,6 +333,9 @@ table.kv { font-size: 14px; }
 .drill-a { text-align: left; background: var(--panel-2); border-radius: 10px; padding: 10px 14px; margin: 0 auto 12px; max-width: 640px; animation: fade .18s ease; }
 .drill-a p { margin: 4px 0; }
 .drill-acts { display: flex; justify-content: center; gap: 10px; margin: 8px 0 0; }
+.drill-stage { margin: 10px 0 4px; }                               /* 設定頁按階段分組的天數：「預習　D1–D18」＋全選 */
+.drill-stage .chip-btn { margin-left: 8px; }
+.drill-scope { margin: 10px 0 4px; line-height: 1.7; }             /* 選了哪些天、換算成哪些條號、符合幾題 */
 
 /* ── 詞庫 ── */
 .glossary { margin: 0; }
