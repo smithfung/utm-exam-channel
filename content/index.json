@@ -127,6 +127,50 @@
     "order": 22,
     "summary": "建議書、報告書、公函、宣傳文案各一篇（350 至 450 字），每篇附得分點。情境數字是虛構的，地址、電話、部門名稱是真的。"
   },
+  {
+    "id": "writing-samples-letters",
+    "file": "docs/23-writing-samples-letters.md",
+    "title": "真實範文：澳門公函 6 封",
+    "group": "公文寫作（14.16）",
+    "scope": "14.16",
+    "law": "六封真實公函（2021 至 2026）",
+    "level": "閉卷",
+    "order": 23,
+    "summary": "法律及司法培訓中心、教青局、行政公職局發出的真實公函，按用途分通知、說明、轉達三類；每封有全文或節錄、看點和官方網址。"
+  },
+  {
+    "id": "writing-samples-notices",
+    "file": "docs/24-writing-samples-notices.md",
+    "title": "真實範文：公告、通告與批示",
+    "group": "公文寫作（14.16）",
+    "scope": "14.16",
+    "law": "澳旅大公告 3 份；《公報》第 12、23、50 期",
+    "level": "閉卷",
+    "order": 24,
+    "summary": "澳旅大的公開招標公告、判給結果，和《公報》刊登的通告、批示：沒有受文者的文件怎樣寫，金額和日期的真實寫法有哪幾種。"
+  },
+  {
+    "id": "writing-samples-press",
+    "file": "docs/25-writing-samples-press.md",
+    "title": "真實範文：新聞稿與宣傳文案",
+    "group": "公文寫作（14.16）",
+    "scope": "14.16",
+    "law": "澳旅大新聞稿 5 篇（2025 至 2026）",
+    "level": "閉卷",
+    "order": 25,
+    "summary": "澳旅大發出的真實新聞稿，按類型分活動預告、招生、政策成果、規劃發布、活動報道；每篇全文、看點，加五篇的骨架對照。"
+  },
+  {
+    "id": "writing-samples-upward",
+    "file": "docs/26-writing-samples-upward.md",
+    "title": "建議書與報告書：可借的真實寫法",
+    "group": "公文寫作（14.16）",
+    "scope": "14.16",
+    "law": "立法會第 1/VIII/2026 號意見書",
+    "level": "閉卷",
+    "order": 26,
+    "summary": "澳門的真實建議書、報告書沒有公開樣本；這一頁附公開的意見書實物，並把兩種文書每一段對應到真實文件的寫法。"
+  },
   { "id": "pending-constitution", "file": null, "title": "中華人民共和國憲法", "group": "待補", "scope": "14.1", "law": "", "level": "P2", "order": 30, "summary": "尚未整理。" },
   { "id": "pending-basiclaw", "file": null, "title": "澳門特別行政區基本法", "group": "待補", "scope": "14.2", "law": "", "level": "P1", "order": 31, "summary": "尚未整理。" },
   { "id": "pending-helaw", "file": null, "title": "高等教育制度", "group": "待補", "scope": "14.4", "law": "第 10/2017 號法律", "level": "P1", "order": 32, "summary": "尚未整理。" },

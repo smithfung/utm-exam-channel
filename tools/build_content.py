@@ -489,9 +489,9 @@ PLAN = {
                 "15 分鐘　訂正"
             ],
             "days": [
-                {"d": 19, "task": "公函：格式、稱謂與敬語、常用結尾用語；寫回覆查詢、通知面試、轉達上級指示三封", "output": "3 封公函，每封 25 分鐘內成稿", "docs": ["writing-formats", "writing-sentences"]},
-                {"d": 20, "task": "憲法及基本法複習；建議書、報告書的結構", "output": "建議書 1 篇、報告書 1 篇", "docs": ["writing-formats", "writing-models"], "laws": ["constitution", "basiclaw"]},
-                {"d": 21, "task": "宣傳文案（活動宣傳、服務推廣）；本週 4 篇公文限時重寫", "output": "文案 2 篇；4 篇公文的限時版", "docs": ["writing-formats", "writing-sentences", "writing-models"]},
+                {"d": 19, "task": "公函：格式、稱謂與敬語、常用結尾用語；寫回覆查詢、通知面試、轉達上級指示三封", "output": "3 封公函，每封 25 分鐘內成稿", "docs": ["writing-formats", "writing-sentences", "writing-samples-letters"]},
+                {"d": 20, "task": "憲法及基本法複習；建議書、報告書的結構", "output": "建議書 1 篇、報告書 1 篇", "docs": ["writing-formats", "writing-models", "writing-samples-upward"], "laws": ["constitution", "basiclaw"]},
+                {"d": 21, "task": "宣傳文案（活動宣傳、服務推廣）；本週 4 篇公文限時重寫", "output": "文案 2 篇；4 篇公文的限時版", "docs": ["writing-formats", "writing-sentences", "writing-models", "writing-samples-press", "writing-samples-notices"]},
                 {"d": 22, "task": "Excel：VLOOKUP、SUMIF、COUNTIF、IF（含巢狀 IF）", "output": "函數題 10 題對 8", "docs": []},
                 {"d": 23, "task": "Excel：絕對參照、篩選、排序、樞紐分析表；Word：樣式、多層標題、目錄、頁碼、頁首頁尾、表格", "output": "樞紐分析表 1 個；Word 長文件 1 份", "docs": []},
                 {"d": 24, "task": "公眾接待與投訴處理流程；英語書信（查詢、回覆、投訴回覆）", "output": "接待流程 1 頁；英語書信 2 封，每封 20 分鐘內", "docs": []},

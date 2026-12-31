@@ -25,13 +25,28 @@ const PHONE = { w: 390, h: 760, overflow: "docW: document.documentElement.scroll
 // expect：要成立才算過關的欄位（值完全相等）；errOk：這個情境預期會出現的錯誤（空白分隔的關鍵詞）
 const S = [
   { name: "home", url: "/#home", ready: "#exam-date", expect: { tiles: 6 }, probe: "tiles: q('.tile strong').length" },
-  { name: "docs", url: "/#docs", ready: ".doc-card", expect: { cards: 22 }, probe: "cards: q('.doc-card').length" },
+  { name: "docs", url: "/#docs", ready: ".doc-card", expect: { cards: 26 }, probe: "cards: q('.doc-card').length" },
   { name: "doc-staff", url: "/#doc/utm-staff", ready: "#doc-body table", expect: { mapRows: 122 }, probe: "mapRows: q('#doc-body table tbody tr').length, readBtn: cs('#read-btn')" },
   // 公文骨架（```doc 區塊）：編號在事由同一行的右邊（法令附件三圖二），靠右、置中的部件按位置排，原文的全形空格仍在；官方表格的圖樣載入
   { name: "doc-writing", url: "/#doc/writing-formats", ready: "#doc-body img", wait: 1500, expect: { imgsOk: 4, rows: 27, lr: "編號：XXX/XXX/2026", centre: "建議書", kept: true, noOld: true },
     probe: "imgs: imgs('#doc-body img'), imgsOk: imgs('#doc-body img').filter((x) => x === 'ok').length, rows: q('#doc-body .language-doc > .doc-row').length, lr: (document.querySelector('#doc-body .language-doc .doc-lr .doc-rt') || {}).textContent, centre: (document.querySelector('#doc-body .language-doc .doc-ct') || {}).textContent, kept: q('#doc-body .language-doc .doc-lr').every((r) => /[\\u3000]{4,}/.test(r.textContent)), noOld: !/編號在右上|與版頭同一區/.test(t('#doc-body'))" },
   { name: "doc-models", url: "/#doc/writing-models", ready: "#doc-body .language-doc .doc-lr", wait: 1200, expect: { blocks: 4, lr: 2, right: "編號：XXX/XXX/2026", rightFirst: "事由：關於在橫琴校區設置考試試場的建議" },
     probe: "blocks: q('#doc-body .language-doc').length, lr: q('#doc-body .language-doc .doc-lr').length, right: (document.querySelector('#doc-body .language-doc .doc-lr .doc-rt') || {}).textContent, rightFirst: (document.querySelector('#doc-body .language-doc .doc-lr .doc-lt') || {}).textContent" },
+  // 真實範文（課程 23 至 26）：公函頁的 doc 區塊裡，受文者框和署名靠右排、沒有誤排成置中的行；頁頂連到另外三篇
+  { name: "doc-samples-letters", url: "/#doc/writing-samples-letters", ready: "#doc-body .language-doc", wait: 800, expect: { blocks: 6, right: 20, centre: 0, links: 3, h1: "真實範文：澳門公函 6 封" },
+    probe: "blocks: q('#doc-body .language-doc').length, right: q('#doc-body .language-doc .doc-r').length, centre: q('#doc-body .language-doc .doc-c').length, links: q('#doc-body a[href^=\"#doc/writing-samples\"]').length, h1: t('.doc-head h1')" },
+  { name: "doc-samples-notices", url: "/#doc/writing-samples-notices", ready: "#doc-body .language-doc", wait: 800, expect: { blocks: 5, tables: 5, h1: "真實範文：公告、通告與批示" },
+    probe: "blocks: q('#doc-body .language-doc').length, tables: q('#doc-body table').length, h1: t('.doc-head h1')" },
+  { name: "doc-samples-press", url: "/#doc/writing-samples-press", ready: "#doc-body .language-doc", wait: 800, expect: { blocks: 5, titles: 5, h1: "真實範文：新聞稿與宣傳文案" },
+    probe: "blocks: q('#doc-body .language-doc').length, titles: q('#doc-body .language-doc .doc-p').filter((x) => x.textContent.startsWith('【標題】')).length, h1: t('.doc-head h1')" },
+  { name: "doc-samples-upward", url: "/#doc/writing-samples-upward", ready: "#doc-body .language-doc", wait: 800, expect: { blocks: 1, centre: 3, links: 7 },
+    probe: "blocks: q('#doc-body .language-doc').length, centre: q('#doc-body .language-doc .doc-c').length, links: q('#doc-body a[href^=\"#doc/writing-samples\"]').length" },
+  // 練習作文的「真實範文」連結跟著文種走：預設（建議書）→ 課程 26；改選公函 → 課程 23；再改宣傳文案 → 課程 25
+  { name: "essay-samples-link", url: "/#glossary", ready: "#es-samples",
+    steps: ["(() => { const k = document.querySelector('#es-kind'); k.value = 'letter'; k.dispatchEvent(new Event('change', { bubbles: true })); })()", { wait: 200 }],
+    expect: { href: "#doc/writing-samples-letters", text: "真實範文" }, probe: "href: document.querySelector('#es-samples').getAttribute('href'), text: t('#es-samples')",
+    then: ["(() => { const k = document.querySelector('#es-kind'); k.value = 'promo'; k.dispatchEvent(new Event('change', { bubbles: true })); })()", { wait: 200 }],
+    expect2: { href: "#doc/writing-samples-press" }, probe2: "href: document.querySelector('#es-samples').getAttribute('href')" },
   { name: "doc-exam-card", url: "/#doc/exam-card", ready: "#doc-body table", probe: "h1: t('.doc-head h1')" },
   { name: "doc-cross", url: "/#doc/cross", ready: "#doc-body" },
   { name: "plan", url: "/#plan", ready: ".day[data-d='1']", expect: { days: 38, tplPrint: "none", drillLinks: 29 }, probe: "days: q('.day').length, tpl: cs('details.tpl'), tplPrint: cs('.print-only'), drillLinks: q('.day-links a[href^=\"#drill?days=\"]').length" },
@@ -135,14 +150,14 @@ const S = [
       "(() => { const i = document.querySelector('#drill-art'); i.value = '72'; document.querySelector('#drill-reveal').click(); })()", { wait: 300 }],
     expect: { ref: "通則 72①、73②", place: true, conf: true, link: true, v: "✓ 翻對了：第 72 條" },
     probe: "ref: t('.drill-ref'), place: /^🔴 紅夾人員通則第四章\\u3000提供工作第 72 條、第 73 條（年假權）在這部法規的第 72／236 條，約前三分之一$/.test(t('.drill-place')), conf: /^⚠ 容易混淆 公職通則 第 80 條（年假權）\\u3000兩邊講的是同一件事，條號和細節未必相同/.test(t('.drill-confuse')), link: !!document.querySelector('.drill-confuse a[href=\"#law/csstatute?a=80\"]'), v: t('#drill-v')" },
-  { name: "glossary-check", url: "/#glossary", ready: "#es-check", steps: ["(() => { const k = document.querySelector('#es-kind'); k.value = 'advice'; k.dispatchEvent(new Event('change')); })()", { wait: 300 }, TYPE_CHECK, { wait: 1500 }], expect: { score: "100／100" }, probe: "score: t('#es-out').replace(/\\s+/g, ' ').slice(0, 7), aiDisabled: document.querySelector('#es-grade').disabled" },
+  { name: "glossary-check", url: "/#glossary", ready: "#es-check", steps: ["(() => { const k = document.querySelector('#es-kind'); k.value = 'advice'; k.dispatchEvent(new Event('change')); })()", { wait: 300 }, TYPE_CHECK, { wait: 1500 }], expect: { score: "100／100", sampleHref: "#doc/writing-samples-upward" }, probe: "score: t('#es-out').replace(/\\s+/g, ' ').slice(0, 7), aiDisabled: document.querySelector('#es-grade').disabled, sampleHref: document.querySelector('#es-samples').getAttribute('href')" },
   { name: "cloze", url: "/#glossary", ready: "#cz-start", steps: ["document.querySelector('#cz-start').click()"], wait: 2500, expect: { quiz: 1 }, probe: "quiz: Math.min(q('#cz-opts button').length + (document.querySelector('#cz-ok') ? 1 : 0), 1)" },   // 選擇題有 4 個選項，填充題有「確定」按鈕
   { name: "flow-d3", url: "/#plan", ready: ".day[data-d='3']", steps: ["document.querySelector(\".day[data-d='3'] .day-links a\").click()", { wait: 1800 }], expect: { hlRows: 1 }, probe: "bar: t('.range-bar .range-text').replace(/\\s+/g, ' ').slice(0, 20), hlRows: q('.hl-row').length",
     then: ["document.querySelector('.range-bar a.btn:not(.amber)').click()", { wait: 2000 }], expect2: { inRange: 27, marks: 2 }, probe2: "inRange: q('#law-main .law-art.in-range').length, marks: q('#law-main .range-start, #law-main .range-end').length" },
   { name: "mobile-map", url: "/#doc/utm-staff?day=6&r=45-60,183-192,220-225", ...PHONE, ready: "#doc-body table.tbl-map", expect: { thead: "none", hlRows: 4, winW: 390, docW: 390 }, probe: "thead: cs('#doc-body table.tbl-map thead'), hlRows: q('.hl-row').length, " + PHONE.overflow },
   { name: "bad-law", url: "/#law/nope-zzz", ready: "#view", wait: 1500, errOk: "沒有這部法例 HTTP 404", probe: "err: ((document.querySelector('#view .error') || {}).textContent || '').slice(0, 30)" },
 ];
-for (const [name, url, ready] of [["home", "/#home", "#exam-date"], ["plan", "/#plan", ".day[data-d='1']"], ["laws", "/#laws", ".law-row"], ["law", "/#law/utm-staff", "#law-main .law-art"], ["cards", "/#cards", "#card-list .card"], ["drill", "/#drill", "#drill-start"], ["glossary", "/#glossary", "#es-check"], ["docs", "/#docs", ".doc-card"], ["doc-writing", "/#doc/writing-formats", "#doc-body img"], ["doc-models", "/#doc/writing-models", "#doc-body .language-doc .doc-lr"]]) {
+for (const [name, url, ready] of [["home", "/#home", "#exam-date"], ["plan", "/#plan", ".day[data-d='1']"], ["laws", "/#laws", ".law-row"], ["law", "/#law/utm-staff", "#law-main .law-art"], ["cards", "/#cards", "#card-list .card"], ["drill", "/#drill", "#drill-start"], ["glossary", "/#glossary", "#es-check"], ["docs", "/#docs", ".doc-card"], ["doc-writing", "/#doc/writing-formats", "#doc-body img"], ["doc-models", "/#doc/writing-models", "#doc-body .language-doc .doc-lr"], ["doc-samples-letters", "/#doc/writing-samples-letters", "#doc-body .language-doc"], ["doc-samples-notices", "/#doc/writing-samples-notices", "#doc-body .language-doc"], ["doc-samples-press", "/#doc/writing-samples-press", "#doc-body .language-doc"]]) {
   S.push({ name: "m-" + name, url, ...PHONE, ready, wait: 1200, expect: { winW: 390, docW: 390 }, probe: PHONE.overflow });
 }
 

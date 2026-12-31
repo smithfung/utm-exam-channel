@@ -1,7 +1,7 @@
 # UTM 備考頻道
 
 本機備考網站，對象是澳門旅遊大學「第一職階二等技術輔導員（行政技術輔助範疇）」對外開考 **006/UTM-ADJ/2026**。
-內容是速查地圖、公文寫作（14.16）三篇、數字卡、路徑表、詞庫，加上法例原文庫和三種訓練：定位訓練、公文格式挖空、練習作文。所有條號已逐條對照《澳門特別行政區公報》原文核實（核實日見 `content/meta.json` 的 `verified_on`）。公文寫作三篇的格式另對照過三封真實公函，出處見 `sources/writing/`。
+內容是速查地圖、公文寫作（14.16）七篇（三篇講義、四篇澳門真實文件的範文）、數字卡、路徑表、詞庫，加上法例原文庫和三種訓練：定位訓練、公文格式挖空、練習作文。所有條號已逐條對照《澳門特別行政區公報》原文核實（核實日見 `content/meta.json` 的 `verified_on`）。公文寫作七篇對照過澳門的真實文件：六封公函、澳旅大的公告和新聞稿、《公報》的通告和批示、立法會的意見書，出處見 `sources/writing/`。
 
 特點：後端只用 Python 標準庫、預設只監聽 `127.0.0.1`（要用手機看時加 `--lan`，見下）；另外有放在 GitHub Pages 的靜態版，任何裝置都能開（見「網站版」）。個人進度只存在瀏覽器的 localStorage。對外的請求只有兩種，都由你主動觸發：AI 批改（要自己設定 `config/ai.json`）和產生列印版（用本機的 Chrome、pandoc、LibreOffice）。
 
@@ -45,12 +45,19 @@ UTM_STUDY_PORT=8800 ./start.sh    # 換端口
 | 分頁 | 網址 | 內容 |
 |---|---|---|
 | 總覽 | `#home` | 考試日期倒數、今天的任務、進度、開卷規則、考試範圍、資料來源 |
-| 課程 | `#docs`、`#doc/<id>` | 速查地圖 9 篇、公文寫作 3 篇（Markdown），詞語有浮動白話解釋；可標記已讀、寫筆記。從路徑表點進來會高亮當日的條號範圍（見下）。公文骨架和範文用 `doc` 圍欄區塊：靠右、置中的部件按位置排（`static/app.js` 的 `layoutDoc`），原文的全形空格只是示意 |
+| 課程 | `#docs`、`#doc/<id>` | 速查地圖 9 篇、公文寫作 7 篇（3 篇講義、4 篇真實範文；Markdown），詞語有浮動白話解釋；可標記已讀、寫筆記。從路徑表點進來會高亮當日的條號範圍（見下）。公文骨架和範文用 `doc` 圍欄區塊：靠右、置中的部件按位置排（`static/app.js` 的 `layoutDoc`），原文的全形空格只是示意 |
 | 法例 | `#laws`、`#law/<id>` | 14 部法例的公報繁體文本：閱讀、關鍵詞搜尋、跳到第 X 條；帶著當日範圍進來時，正文標出起訖（見下）；頁底是無標註列印版的匯出面板 |
 | 數字卡 | `#cards` | 700 張「題目 → 答案 → 條號」卡（14 部法例、開考通告、交會點），可按法規、狀態、關鍵詞篩選 |
 | 路徑表 | `#plan` | 三階段 38 天逐日任務，可打勾；改 D1 日期即整表重錨。任務下的法規標籤帶著當天的條號範圍連到速查地圖，虛線的「原文 ↗」直接連到法例閱讀頁，「定位練習 ↗」到定位訓練並選好這一天 |
 | 定位訓練 | `#drill` | 拿著紙本法例盲翻，把「選書」和「翻頁」分開練。**翻條號**：倒數計時（預設 45 秒）、填翻到的條號、翻開答案與條號、自動記下常錯條號。**選法規（快篩）**：不翻書，幾秒內（預設 5 秒）點出這題該翻哪一部法規，再點出在哪一章。兩種練法翻開答案都標出所在的分夾（四色）、章、在整部法規的前中後段，並提示容易混淆的條號。可以按路徑表的天數（D1、D2……）多選範圍，複習某幾天讀過的條文 |
-| 詞庫 | `#glossary` | 公文格式挖空測驗、練習作文（離線格式檢查＋AI 批改），之下是名詞白話解釋 |
+| 詞庫 | `#glossary` | 公文格式挖空測驗、練習作文（離線格式檢查＋AI 批改；文種旁的「真實範文」連到對應文種的範文頁），之下是名詞白話解釋 |
+
+### 公文寫作（14.16）怎麼用
+
+- 先讀《公文格式積木》（骨架、挪抬、結尾）和《過渡句與詞庫》，再用《四篇範文》限時仿寫，在「詞庫」分頁的練習作文做離線格式檢查。
+- 課程 23 至 26 是**澳門真實文件的範文**，按文種分四篇：公函 6 封（通知、說明、轉達三類）；公告、通告與批示 5 份（澳旅大的公開招標公告和判給結果、《公報》的通告和批示）；新聞稿 5 篇（活動預告、招生、政策成果、規劃發布、活動報道）；建議書與報告書（公開的立法會意見書實物，和每一段可以借的真實寫法）。練習作文的文種選單旁有「真實範文」連結，跟著所選的文種走。
+- 真實文件照錄，只做三種處理：雙語信箋只錄中文；經辦人的直線電話、銀行帳戶號碼、獲判給公司名稱以 △ 代替；新聞稿的段落由臨時腳本從官方網頁的文字層抽出，PDF 沒有文字層或字型對映有錯的，逐頁看圖抄錄。每篇末尾有出處表（網址、md5），下載檔的清單在 `sources/writing/README.md`。
+- 澳門的真實建議書、報告書是部門內部的上行文件，沒有公開樣本；課程 26 說明這一點，並列出可以借的真實寫法。
 
 ### 定位訓練怎麼用
 
@@ -173,7 +180,7 @@ utm-exam-channel/
 ├── content/               內容（每個請求即時讀取，改完刷新瀏覽器即可）
 │   ├── meta.json          考試身份卡、開卷規則、考試範圍、資料來源
 │   ├── index.json         課程清單
-│   ├── docs/*.md          速查地圖本文；20 至 22 是公文寫作（14.16）
+│   ├── docs/*.md          速查地圖本文；20 至 26 是公文寫作（14.16），其中 23 至 26 是澳門真實文件的範文（按文種分）
 │   ├── cards.json         數字卡（速查地圖的 381 張；由 build_content.py 產生）
 │   ├── cards-law.json     另外八部法規的 319 張題卡（由 verify_cards.py 核對後寫出）
 │   ├── laws.json          14 部法例的結構化文本（由 build_laws.py 產生）
@@ -209,7 +216,7 @@ utm-exam-channel/
 | `build_static.py` | 產生靜態版（GitHub Pages 用）：`python3 -I tools/build_static.py public`。把 `static/` 和 `content/` 寫成不用伺服器的網站（`api/*.json`）；會先清空輸出目錄 |
 | `verify_offline.py` | 核對靜態版在瀏覽器裡做的全庫搜尋和公文格式檢查，結果跟 `server.py`、`tools/writing.py` 完全一致（需要 node）。改了任何一邊的規則之後要跑 |
 | `verify_plain.py` | 核對考場版（只有原文）的 PDF：字元收支、逐行對位、不得出現的字串、每部從新頁開始、圖片和頁面大小：`python3 -I tools/verify_plain.py exports/法例文本-純原文-<鍵>.pdf`（有頁碼的加 `--pages`；只含幾部法例的加 `--laws id,id`） |
-| `browser_check.mjs` | 用無頭 Chrome 把每個分頁走一遍（47 個情境，其中 4 個只在本機版跑：手機寬度、搜尋、格式檢查、公文骨架的排法、定位訓練按天抽題、選法規（快篩）、混淆提示、路徑表連動等），有問題以 1 結束：`node tools/browser_check.mjs "<Chrome 的路徑>" [網址前綴]`（線上版傳 `https://smithfung.github.io/utm-exam-channel`）。開啟網址逾時會重試 3 次；Chrome 中途關掉時以 3 結束。電腦會中途睡眠的話，在命令前面加 `caffeinate -i` |
+| `browser_check.mjs` | 用無頭 Chrome 把每個分頁走一遍（56 個情境，其中 4 個只在本機版跑：手機寬度、搜尋、格式檢查、公文骨架的排法、定位訓練按天抽題、選法規（快篩）、混淆提示、路徑表連動等），有問題以 1 結束：`node tools/browser_check.mjs "<Chrome 的路徑>" [網址前綴]`（線上版傳 `https://smithfung.github.io/utm-exam-channel`）。開啟網址逾時會重試 3 次；Chrome 中途關掉時以 3 結束。電腦會中途睡眠的話，在命令前面加 `caffeinate -i` |
 | `make_official_readme.py` | 為 `exports/考場文本-官方網站版/` 產生 `說明.md`（逐項列出用哪一份、頁數、編者註數目，以及 C 每一份要印的頁）：`python3 -I tools/make_official_readme.py exports/考場文本-官方網站版 <poppler 的 bin 目錄>` |
 | `build_laws.py` | 由 `sources/` 的公報頁面產生 `content/laws.json`，列出每部法例的條數、缺的條號、編者註數；只用星號加註表示已廢止的條文記在區塊的 `fl` |
 | `book_export.py` | 列印版：PDF（Chrome）、DOCX（pandoc＋LibreOffice），兩次排頁碼並核對；`--plain` 是只有原文的考場版（單一 PDF；`--pages` 頁底加頁碼；`--out` 另存指定名字的副本） |
@@ -247,6 +254,7 @@ POST 一律要帶標頭 `X-UTM: 1`，伺服器也檢查 `Origin`，別的網頁�
 - **數字卡**：`cards.json` 由 `build_content.py` 產生，每張 `{id, law, cat, q, a, ref}`。另外八部法規的題卡在 `cards-law.json`，多帶 `quote`（原文引句）和 `src`（來源檔和行號）；改了之後跑 `python3 -I tools/verify_cards.py --check content/cards-law.json`。`law` 用 14 部法例的 id 或 `notice`、`cross`。
 - **法例文本**：改了來源頁面或 `build_laws.py` 之後，跑 `python3 -I tools/build_laws.py` 重新產生 `laws.json`。
 - **挖空題**：題目寫在 `tools/build_cloze.py` 的 `ITEMS`，跑 `python3 -I tools/build_cloze.py` 重新產生並核對。
+- **真實範文**：課程 23 至 26 的原文檔在 `sources/writing/`（`pdf/`、`html/`、`txt/`；不提交），md5 記在 `sources/MANIFEST.md5`，每份的用途和網址在 `sources/writing/README.md`。再加一篇時：下載到 `sources/writing/`，記 md5，在課程末尾的出處表加一行，並在本頁「課程」的數目加一。
 - **路徑表** `plan.json`：`anchor`（D1 日期）、`stages[].days[]`（`d`、`task`、`output`、`docs`，另有可省略的 `laws`＝沒有速查地圖、只連到法例原文的法規，和 `scope: "all"`＝這一天練整個考試範圍，只給定位訓練用）、`maintain`、`rules`。日期不寫死，由 `anchor` 推算。每天可帶 `focus`：`{"<課程 id>": {"ranges": [[起條, 止條], …], "chapters": [章號, …], "sec": "小節標題"}}`，寫在 `build_content.py` 的 `PLAN` 裡；課程 id 也可以是 `laws` 裡沒有速查地圖的法規（例如 D18 的 `"basiclaw"`），這種 focus 只有定位訓練用來換算條號範圍。範圍要跟 `task` 的文字對得上（`build_content.py` 會檢查，對不上就不產生），並且貼齊公報文本的章、節邊界：改了之後跑 `python3 -I tools/verify_focus.py content`。定位訓練把每一天換算成條號範圍的規則在 `static/drill.js` 的 `dayScope`。
 - **詞庫** `glossary.json`：陣列，每項 `{term, def, ref, doc}`。`term` 同時是速查地圖裡被標成虛線底線的詞。
 

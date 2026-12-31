@@ -349,7 +349,8 @@
      "output": "3 封公函，每封 25 分鐘內成稿",
      "docs": [
       "writing-formats",
-      "writing-sentences"
+      "writing-sentences",
+      "writing-samples-letters"
      ]
     },
     {
@@ -358,7 +359,8 @@
      "output": "建議書 1 篇、報告書 1 篇",
      "docs": [
       "writing-formats",
-      "writing-models"
+      "writing-models",
+      "writing-samples-upward"
      ],
      "laws": [
       "constitution",
@@ -372,7 +374,9 @@
      "docs": [
       "writing-formats",
       "writing-sentences",
-      "writing-models"
+      "writing-models",
+      "writing-samples-press",
+      "writing-samples-notices"
      ]
     },
     {

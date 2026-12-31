@@ -15,6 +15,7 @@
     promo: "你以大學名義撰寫新聞稿，宣傳在橫琴校區舉辦的研究生課程招生說明會。"
   };
   const KIND_NAME = { advice: "建議書", report: "報告書", letter: "公函", promo: "宣傳文案" };
+  const SAMPLE_DOC = { advice: "writing-samples-upward", report: "writing-samples-upward", letter: "writing-samples-letters", promo: "writing-samples-press" };   // 每個文種對應的真實範文（課程 23 至 26）
 
   /* ═══════════ 挖空測驗 ═══════════ */
   const ui = Object.assign({ kind: "all", tag: "", n: 10 }, LS.get(K_UI, {}) || {});
@@ -172,7 +173,7 @@
       <div class="row">
         <label for="es-kind">文種</label>
         <select id="es-kind">${Object.keys(KIND_NAME).map((k) => `<option value="${k}" ${essay.kind === k ? "selected" : ""}>${KIND_NAME[k]}</option>`).join("")}</select>
-        <a class="chip chip-link" href="#doc/writing-models">四篇範文</a><a class="chip chip-link" href="#doc/writing-formats">格式積木</a><a class="chip chip-link" href="#doc/writing-sentences">過渡句</a>
+        <a class="chip chip-link" href="#doc/writing-models">四篇範文</a><a class="chip chip-link" href="#doc/writing-formats">格式積木</a><a class="chip chip-link" href="#doc/writing-sentences">過渡句</a><a class="chip chip-link" id="es-samples" href="#doc/${SAMPLE_DOC[essay.kind]}">真實範文</a>
       </div>
       <label for="es-topic">題目</label>
       <input id="es-topic" class="wide" value="${esc(essay.topic)}" placeholder="貼上或輸入題目">
@@ -273,6 +274,7 @@
       essay.kind = kind.value;
       if (!topic.value.trim() || Object.values(TOPICS).includes(topic.value.trim())) { essay.topic = topic.value = TOPICS[essay.kind]; }
       if (old !== essay.kind) toast("文種已改為" + KIND_NAME[essay.kind] + "；原有的文字保留");
+      $("#es-samples", sec).setAttribute("href", "#doc/" + SAMPLE_DOC[essay.kind]);
       save();
     });
     if (lastResult) { renderCheck(out, lastResult.check); if (lastResult.ai) renderAi(out, lastResult.ai); }

@@ -1,6 +1,6 @@
 # writing — 14.16 公文寫作的官方資料與核實筆記
 
-這裡是「公文寫作：建議書、報告書、宣傳文案、公函」（考試範圍 14.16）格式依據的下載檔，下載日 2026-12-13。對應的課程是 `content/docs/20-writing-formats.md`、`21-writing-sentences.md`、`22-writing-models.md`。
+這裡是「公文寫作：建議書、報告書、宣傳文案、公函」（考試範圍 14.16）格式依據的下載檔，下載日 2026-12-13。對應的課程是 `content/docs/20-writing-formats.md`、`21-writing-sentences.md`、`22-writing-models.md`。2026-12-31 另外下載了一批澳門真實文件做課程 23 至 26（真實範文），清單在下面「真實範文的下載檔」。
 
 **14.16 是閉卷，這些檔案不能帶入考場**，只用來核對格式和用語。
 
@@ -33,18 +33,44 @@
 
 `img/` 的頁面圖由 `pdf/` 的三封信以 110 dpi 轉成：`letter-2024-023-p-1`、`-p-2`；`letter-2025-0003-p-1` 至 `-p-3`；`letter-2026-447-p-1` 至 `-p-6`。網站用的裁圖在上兩層的 `static/img/`：三張公函由這些頁面圖裁出；`form-report-1998-fig2.png`（法令附件三的圖二）由 `pdf/bo-i-98-05-dl-5-98.pdf` 第 16 頁的 300 dpi 圖像裁出（`pdfimages`、`sips`）。
 
+## 真實範文的下載檔（2026-12-31）
+
+課程 23 至 26（`content/docs/23-writing-samples-letters.md` 至 `26-writing-samples-upward.md`）的原文檔，下載日 2026-12-31，全部是澳門的真實文件。轉檔用 `tools/html2txt.py`（《公報》頁面先用 `iconv -f BIG5 -t UTF-8` 轉碼）和 `pdftotext`；新聞稿的段落由臨時腳本從網頁的文字層抽出，直接寫進課程檔，沒有經人手抄錄。課程裡的照錄規則：雙語信箋只錄中文；經辦人的直線電話、大學的銀行帳戶號碼、獲判給公司的名稱以 △ 代替；手寫的批註和委員的簽名不錄。
+
+| 檔案 | 是甚麼 | 用來核對 | 官方網址 | md5 |
+|---|---|---|---|---|
+| `pdf/cfjj-oficio-015-2024.pdf`；`txt/cfjj-oficio-015-2024.txt` | 第 015/OFI.CIR/CFJJ/2024 號公函，2024 年 6 月 19 日（電子簽名），法律及司法培訓中心致澳門大學校長，3 頁，中葡雙語 | 課程 23 第三節 | https://e-bulletin.um.edu.mo/wp-content/uploads/2024/06/739-um-015oficircfjj2024-gsasc-1.pdf | 3ae0b2100209521928c1aae2d068602a |
+| `pdf/cfjj-oficio-021-2026.pdf`；`txt/cfjj-oficio-021-2026.txt` | 第 21/OFI.CIR/CFJJ/2026 號公函，2026 年 9 月 25 日（電子簽名），同一發文者和受文者，1 頁 | 課程 23 第三節 | https://e-bulletin.um.edu.mo/wp-content/uploads/2026/09/739-um-21oficircfjj2026.pdf | 7a03d53e4f9dbf15ce5ca0b772d63edf |
+| `pdf/dsedj-oficio-7443-2021.pdf`；`txt/dsedj-oficio-7443-2021.txt` | 第 7443/DSEDJ-DGQ/CIR/2021 號公函，2021 年 8 月，教育及青年發展局致澳門大學校長，3 頁 | 課程 23 第四節、課程 26 | https://um2.umac.mo/apps/com/bulletin.nsf/0/fba36688f27159a64825873b0013051b/$FILE/Attachment%201-%20Announcement%20from%20DSEDJ.pdf | 0db25b33e78c545240c24d7bc8ecef98 |
+| `html/bo/bo-ii-2026-50-link-100573_cn.asp`、`.utf8.html`；`txt/….utf8.txt` | 《公報》第 50 期第二組（2026-12-16）政府機關通告及公告頁：澳門旅遊大學公告第3/P/2026號公開招標、市政署第30/PCA/2026號批示 | 課程 24 第二、六節 | https://www.bo.dsaj.gov.mo/cn/bo/b/link/100573 | f51264f356bb614b507b2ff040320c6c（.asp） |
+| `pdf/utm-tender-3-P-2026.pdf`；`txt/utm-tender-3-P-2026.txt` | 同一公告在大學網頁的簽署版（電子簽名 2026.12.10） | 課程 24 第二節（兩個版本簽署行的差異） | https://www.utm.edu.mo/wp-content/uploads/2026/12/261216-公告-中.pdf | 31be8c4602b1bc8ebdfb841c43c3eb85 |
+| `pdf/iftm-tender-2-P-2023.pdf`；`txt/iftm-tender-2-P-2023.txt` | 第 2/P/2023 號公開招標公告（澳門旅遊學院銀禧樓設計及建造工程），2023-04-11 | 課程 24 第三節 | https://www.utm.edu.mo/zh-cn/written-consultation-2 （頁內「公告_中文」連結） | 62d096f0e546badf25c655cc97966dd7 |
+| `pdf/utm-award-0752-2026.pdf`；`txt/utm-award-0752-2026.txt` | 判給結果 0752/260242/UTM-PT/PQL/2026，中葡雙語表格 1 頁 | 課程 24 第四節 | 同上（頁內 0752 的判給結果連結） | d7f58695d458ce777718e395e0b4fa4c |
+| `html/bo/bo-ii-2026-12-avisosoficiais_cn.asp`、`.utf8.html`；`txt/….utf8.txt` | 《公報》第 12 期第二組（2026-03-25）：教育及青年發展局的課程登記通告 | 課程 24 第五節 | https://bo.dsaj.gov.mo/bo/ii/2026/12/avisosoficiais_cn.asp | 4e45900d9bd00e9e89fcf1f5b4e6d84a（.asp） |
+| `html/bo/bo-ii-2026-23-bo23_cn.asp`、`.utf8.html`；`txt/….utf8.txt` | 《公報》第 23 期第二組（2026-06-10）目錄頁 | 課程 24 第七節（目錄的事由句式） | https://bo.dsaj.gov.mo/bo/ii/2026/23/bo23_cn.asp | 68e02f3caf1a628ad0a668910b11c882（.asp） |
+| `pdf/al-parecer-1-2026-c1.pdf` | 立法會第一常設委員會第 1/VIII/2026 號意見書，24 頁掃描影像（沒有文字層） | 課程 26 第一節（首頁由 150 dpi 影像逐字抄錄） | https://www.al.gov.mo/law/2026/28627696ddcd43edc3.pdf | e304ec2ccd5b80b8d3c71f22969f1ec9 |
+| `html/bo/bo-i-2026-07-resolu01_cn.asp`、`.utf8.html`；`txt/….utf8.txt`；`pdf/bo-i-2026-07-resol-1-2026.pdf`；`txt/….txt` | 立法會第 1/2026 號決議（通過第1/VIII/2026號意見書）的公報頁和 PDF | 課程 26 出處 | https://bo.dsaj.gov.mo/bo/i/2026/07/resolu01_cn.asp ；https://images.bo.dsaj.gov.mo//bo/i/2026/07/resol-1-2026.pdf | 73f6851bb23576939d5054ea7661ec9a（.asp）；3a1ef65b9dafefaf7ec8406d608af07a（PDF） |
+| `html/govmo/govmo-news-1192566.html`；`txt/….txt` | 政府新聞稿《澳門旅遊大學研究生課程現正接受申請》，2025-11-12 | 課程 25 | https://www.gov.mo/zh-hant/news/1192566 | 0e0acae1c08802e063ad882c3d5fecbd |
+| `html/govmo/govmo-news-1183951-2026-12-31.html`、`govmo-news-1259636-2026-12-31.html`；`txt/…-2026-12-31.txt` | 政府新聞稿 1183951（2025-10-13）、1259636（2026-08-17）在 2026-12-31 重新下載的版本；2026-12-13 的版本仍在上面（網頁的天氣、導覽列會變，md5 跟著不同） | 課程 25 | https://www.gov.mo/zh-hant/news/1183951 ；https://www.gov.mo/zh-hant/news/1259636 | 9380e755d284ea52e4656c975208b45f；f0b0a68bc104e4a0bdd547aab53953d8 |
+| `html/utm-web/utm-news-plan-2026-12-23.html`；`txt/….txt` | 澳旅大官網新聞《澳門旅遊大學發布最新五年發展規劃 提出建設成為國際化複合型大學願景》，2026-12-23 | 課程 25 | https://www.utm.edu.mo/zh/utmnews/ | 1b21abd2b62fbb1c205fe79f9301250b |
+| `html/utm-web/utm-news-flag-2026-12-23.html`；`txt/….txt` | 澳旅大官網新聞《澳旅大舉行升旗儀式慶特區成立27周年》，2026-12-23 | 課程 25 | 同上 | afb7f8a49b1c87f17d9aba84dd0ba819 |
+| `html/utm-web/utm-news-index-2026-12-31.html`；`txt/….txt` | 澳旅大官網新聞目錄頁（2026-12-31 的版本） | 存檔用 | https://www.utm.edu.mo/zh/utmnews/ | d17857e6142739fe759b6d428e468ee4 |
+
+同一系列還有第 34/OFI.CIR/CFJJ/2025 號公函（2025-09-29，https://e-bulletin.um.edu.mo/wp-content/uploads/2025/10/739-um-34oficircfjj2025.pdf ，md5 1ce519531e84db29ee81acab18efdc35），寫法跟 023/2024 相同，課程沒有收錄。
+
 ## 已知缺陷
 
 - **1998 年《公報》原始 PDF 是圖像**，沒有文字層，所以 `txt/bo-i-98-05-dl-5-98.txt` 是空的。要引條文請用 `txt/declei05_cn.utf8.txt`；要看附件的圖二、圖三請開 PDF 的第 16、17 頁。
 - **2026 年傳閱公函的純文字版，中文是亂碼**（PDF 的中文字型沒有標準對映）。要看中文請開 PDF 或 `img/letter-2026-447-p-*.jpg`。
 - **2025 年公函的純文字版有個別錯字**（同樣是字型對映問題），以 PDF 為準。
 - **第 5/98/M 號法令不在 17 項考試範圍內**。它只是公文格式的來源，不是考試要背的法規。
+- **開考通告的 PDF 連結已失效**：`content/meta.json` 來源第一條的網址（大學網頁的開考通告 PDF）在 2026-12-31 打開是 404，大學的職位空缺頁也不再連到它。2026-12-13 下載的存檔是 `sources/pdf/aviso006_cn.pdf`；來源網址保留原來的寫法，沒有改。
 - **三篇《行政》雜誌的文章是學術意見**，由行政公職局出版，但不是官方規定；文章裡轉載的公函是 1998 至 2000 年的實物。
 
 ## 沒有下載的
 
 - 行政暨公職局與澳門理工學院合編的《中文公文寫作教程》（2000）本身：已停售，網上沒有全文，只有上面兩篇文章轉述和轉載的格式圖。
-- 澳旅大內部的建議書、報告書樣本：沒有公開。
+- 澳旅大內部的建議書、報告書樣本：沒有公開。澳門其他部門按第 5/98/M 號法令附件三表格寫的建議書、報告書，2026-12-31 找過也沒有公開樣本；課程 26 改用立法會公開的意見書做實物。
 
 ## 校驗（md5）
 
